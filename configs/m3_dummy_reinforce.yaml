@@ -1,0 +1,20 @@
+# Vérifie l'agent REINFORCE de bout en bout avec l'environnement factice (aucune donnée nécessaire).
+name: m3_dummy_reinforce
+seed: 42
+env:
+  kind: dummy
+  n_actions: 6
+  max_steps: 10
+  obs_mode: features
+agent:
+  kind: reinforce
+  arch: mlp
+  lr: 0.001
+  gamma: 0.9
+  entropy_coef: 0.01
+  iterations: 20
+  batch_episodes: 4
+  val_every: 10
+  val_episodes: 10
+eval:
+  episodes: 20
