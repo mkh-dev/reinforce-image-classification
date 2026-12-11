@@ -1,0 +1,15 @@
+# données et artefacts lourds (ne pas pousser sur GitHub)
+data/
+cache/*
+!cache/.gitkeep
+*.pt
+*.npz
+logs/*
+!logs/.gitkeep
+results/*
+!results/.gitkeep
+__pycache__/
+.pytest_cache/
+.ipynb_checkpoints/
+.DS_Store
+.venv/

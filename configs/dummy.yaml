@@ -1,0 +1,13 @@
+# Versions factices : vérifie que toute la chaîne est branchée (aucune donnée ni GPU nécessaire).
+name: dummy
+seed: 42
+env:
+  kind: dummy
+  n_actions: 6
+  max_steps: 10
+agent:
+  kind: random
+  iterations: 5
+  batch_episodes: 4
+eval:
+  episodes: 20

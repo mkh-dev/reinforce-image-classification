@@ -1,0 +1,11 @@
+numpy
+torch
+torchvision
+gymnasium
+scikit-learn
+pandas
+matplotlib
+pyyaml
+pillow
+tqdm
+pytest
