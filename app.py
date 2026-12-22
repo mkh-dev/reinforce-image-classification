@@ -59,7 +59,8 @@ T = {
         "no_models": "Modèles introuvables. Place `classifier.pt` et `policy.pt` dans `models/` "
                      "(ils sortent du notebook), ou définis CLASSIFIER_URL et POLICY_URL.",
         "no_examples": "Aucune photo dans `examples/`. Envoie une image pour commencer.",
-        "replay": "Rejouer la trajectoire", "step": "pas", "frame": "cadre",
+        "replay": "Rejouer la trajectoire", "play": "Lire", "pause": "Pause", "restart": "Recommencer",
+        "searching": "L'agent cherche son cadre…", "step": "pas", "frame": "cadre",
         "of_image": "de l'image", "film": "Ce que le CNN a vu à chaque pas",
         "cnn_alone": "CNN seul, image entière", "with_agent": "Avec l'agent, cadre choisi",
         "changed": "L'agent a changé la réponse du CNN.",
@@ -69,6 +70,15 @@ T = {
         "actions": ["haut", "bas", "gauche", "droite", "resserrer", "valider"],
         "graph": ["Photo Intel\\n150 × 150", "Cadre\\nrecadré, 224 × 224", "CNN gelé\\nResNet18",
                   "6 probabilités\\n+ 512 features", "Agent REINFORCE\\nπ(a | s)", "Récompense\\n(entraînement)", "état"],
+        "loop_hint": "Survole ou clique un bloc pour le détail. Le point jaune suit un pas d'épisode.",
+        "loop_action": "action",
+        "loop_nodes": {
+            "photo": {"label": ("Photo Intel", "150 × 150"), "body": "Une image du jeu de test, jamais vue pendant l'entraînement. Le label n'est jamais montré à l'agent."},
+            "frame": {"label": ("Cadre", "recadré en 224 × 224"), "body": "La zone que l'agent regarde. Il part de l'image entière ; chaque action la déplace de 10 % ou la resserre de 15 %."},
+            "cnn": {"label": ("CNN gelé", "ResNet18 fine-tuné"), "body": "Classe le cadre en 6 classes. Ses probabilités et ses 512 features forment l'état de l'agent. Il n'apprend plus."},
+            "agent": {"label": ("Agent REINFORCE", "π(a | s)"), "body": "Un petit réseau (529 → 256 → 6) qui choisit la prochaine action : bouger, resserrer ou valider. Il apprend par gradient de politique."},
+            "frame_back": {"label": ("", ""), "body": ""},
+            "reward": {"label": ("Récompense", "entraînement seulement"), "body": "+1 si l'agent corrige une erreur du CNN, −1 s'il en crée une, 0 sinon, plus le gain de confiance moins 0,01 par déplacement."}},
         "pipeline": "La boucle", "mdp": "Le problème posé comme un MDP",
         "mdp_rows": [
             ("Épisode", "une photo ; le cadre part de l'image entière"),
@@ -134,7 +144,8 @@ T = {
         "no_models": "Models not found. Put `classifier.pt` and `policy.pt` in `models/` (they come from the "
                      "notebook), or set CLASSIFIER_URL and POLICY_URL.",
         "no_examples": "No photo in `examples/`. Upload an image to start.",
-        "replay": "Replay the trajectory", "step": "step", "frame": "frame",
+        "replay": "Replay the trajectory", "play": "Play", "pause": "Pause", "restart": "Restart",
+        "searching": "The agent is looking for its frame…", "step": "step", "frame": "frame",
         "of_image": "of the image", "film": "What the CNN saw at each step",
         "cnn_alone": "CNN alone, full image", "with_agent": "With the agent, chosen frame",
         "changed": "The agent changed the CNN's answer.",
@@ -144,6 +155,15 @@ T = {
         "actions": ["up", "down", "left", "right", "tighten", "select"],
         "graph": ["Intel photo\\n150 × 150", "Frame\\ncropped, 224 × 224", "Frozen CNN\\nResNet18",
                   "6 probabilities\\n+ 512 features", "REINFORCE agent\\nπ(a | s)", "Reward\\n(training only)", "state"],
+        "loop_hint": "Hover or click a block for details. The yellow dot follows one episode step.",
+        "loop_action": "action",
+        "loop_nodes": {
+            "photo": {"label": ("Intel photo", "150 × 150"), "body": "A test image never seen in training. The label is never shown to the agent."},
+            "frame": {"label": ("Frame", "cropped to 224 × 224"), "body": "The area the agent looks at. It starts as the whole image; each action moves it by 10% or tightens it by 15%."},
+            "cnn": {"label": ("Frozen CNN", "fine-tuned ResNet18"), "body": "Classifies the frame into 6 classes. Its probabilities and 512 features form the agent's state. It no longer learns."},
+            "agent": {"label": ("REINFORCE agent", "π(a | s)"), "body": "A small network (529 → 256 → 6) that picks the next action: move, tighten or select. It learns by policy gradient."},
+            "frame_back": {"label": ("", ""), "body": ""},
+            "reward": {"label": ("Reward", "training only"), "body": "+1 if the agent fixes a CNN error, −1 if it creates one, 0 otherwise, plus the confidence gain minus 0.01 per move."}},
         "pipeline": "The loop", "mdp": "The problem as an MDP",
         "mdp_rows": [
             ("Episode", "one photo; the frame starts on the whole image"),
@@ -358,6 +378,215 @@ def parse_potential(path: str = "docs/results/analyse_potentiel.txt") -> dict | 
         return out
     except (AttributeError, ValueError):
         return None
+
+
+# ---------------------------------------------------------------------------
+# Composants HTML animés (iframe Streamlit)
+# ---------------------------------------------------------------------------
+PLAYER_HTML = r"""<!DOCTYPE html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:__BG__;--surface:__SURFACE__;--line:__LINE__;--ink:__INK__;--muted:__MUTED__;--focus:__FOCUS__;--focus-ink:__FOCUSINK__;--spruce:__SPRUCE__}
+*{box-sizing:border-box}html,body{margin:0;background:transparent;color:var(--ink);font-family:'Public Sans',sans-serif;font-variant-numeric:tabular-nums}
+.wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:34px;align-items:start}
+@media(max-width:820px){.wrap{grid-template-columns:1fr}.reading{border-left:none!important;padding-left:0!important}}
+.vf{background:#050909;border-radius:6px;padding:14px;position:relative}
+.stage{position:relative;width:100%;aspect-ratio:1;overflow:hidden;border-radius:2px;background:#000}
+.stage img{width:100%;height:100%;display:block;object-fit:cover}
+.thirds{position:absolute;inset:0;background:
+ linear-gradient(to right,transparent calc(33.33% - .5px),rgba(255,255,255,.16) calc(33.33% - .5px),rgba(255,255,255,.16) calc(33.33% + .5px),transparent calc(33.33% + .5px),transparent calc(66.66% - .5px),rgba(255,255,255,.16) calc(66.66% - .5px),rgba(255,255,255,.16) calc(66.66% + .5px),transparent calc(66.66% + .5px)),
+ linear-gradient(to bottom,transparent calc(33.33% - .5px),rgba(255,255,255,.16) calc(33.33% - .5px),rgba(255,255,255,.16) calc(33.33% + .5px),transparent calc(33.33% + .5px),transparent calc(66.66% - .5px),rgba(255,255,255,.16) calc(66.66% - .5px),rgba(255,255,255,.16) calc(66.66% + .5px),transparent calc(66.66% + .5px));pointer-events:none}
+.frame{position:absolute;box-shadow:0 0 0 9999px rgba(6,12,14,.52);transition:left .55s cubic-bezier(.65,0,.35,1),top .55s cubic-bezier(.65,0,.35,1),width .55s cubic-bezier(.65,0,.35,1),height .55s cubic-bezier(.65,0,.35,1)}
+.frame i{position:absolute;width:15%;height:15%;min-width:16px;min-height:16px;border:0 solid var(--focus)}
+.frame i:nth-child(1){left:0;top:0;border-width:4px 0 0 4px}.frame i:nth-child(2){right:0;top:0;border-width:4px 4px 0 0}
+.frame i:nth-child(3){left:0;bottom:0;border-width:0 0 4px 4px}.frame i:nth-child(4){right:0;bottom:0;border-width:0 4px 4px 0}
+.frame b{position:absolute;left:50%;top:50%;width:14px;height:14px;transform:translate(-50%,-50%)}
+.frame b:before,.frame b:after{content:"";position:absolute;background:var(--focus)}
+.frame b:before{left:0;right:0;top:6px;height:2px}.frame b:after{top:0;bottom:0;left:6px;width:2px}
+.frame.lock{animation:lock .7s cubic-bezier(.2,.8,.2,1)}
+@keyframes lock{0%{transform:scale(1.16);opacity:.2}60%{transform:scale(.97);opacity:1}100%{transform:scale(1)}}
+.ghost{position:absolute;border:2px dashed rgba(255,255,255,.55);pointer-events:none;transition:opacity .4s}
+.hud{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:#CFDAD7;padding:9px 2px 0}
+.hud .rec{color:#F2C14E;font-weight:600}.hud .rec:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#F2C14E;margin-right:6px;vertical-align:1px}
+.playing .hud .rec:before{animation:blink 1s steps(2,start) infinite}@keyframes blink{to{visibility:hidden}}
+.controls{display:flex;align-items:center;gap:10px;margin-top:12px}
+button{font:600 13px 'Public Sans',sans-serif;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:7px 12px;cursor:pointer}
+button:hover,button:focus-visible{border-color:var(--focus);outline:none}
+button.primary{background:var(--focus);color:var(--focus-ink);border-color:var(--focus)}
+input[type=range]{flex:1;accent-color:var(--focus)}
+.film{display:flex;gap:8px;overflow-x:auto;margin-top:12px;padding-bottom:4px}
+.film button{padding:0;border:2px solid transparent;background:none;flex:0 0 70px;text-align:center;color:var(--muted)}
+.film button img{width:66px;height:66px;object-fit:cover;display:block;border-radius:3px}
+.film button span{font:500 11px 'Public Sans';display:block;margin-top:3px}
+.film button.cur{border-color:var(--focus)}.film button.cur span{color:var(--ink)}
+.label{font-size:13px;color:var(--muted);margin:16px 0 0}
+.reading{border-left:2px solid var(--line);padding-left:24px}
+.duel{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.duel>div{padding:14px 4px 14px 0}.duel>div+div{padding-left:16px;border-left:1px solid var(--line)}
+.who{font-size:13px;color:var(--muted)}
+.cls{font:800 30px/1.1 'Bricolage Grotesque',sans-serif;margin-top:4px;display:flex;align-items:center;gap:10px}
+.cls i{width:14px;height:14px;border-radius:50%;flex:none;transition:background .4s}
+.conf{font-size:14px;color:var(--muted);margin-top:2px}
+.verdict{margin:16px 0 20px;padding:11px 14px;border-left:4px solid var(--focus);background:color-mix(in srgb,var(--focus) 11%,transparent);font-weight:600;font-size:15px}
+.verdict.changed{border-left-color:var(--spruce);background:color-mix(in srgb,var(--spruce) 15%,transparent)}
+.ph{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px}
+.ph b{font:700 17px 'Bricolage Grotesque',sans-serif}.ph small{color:var(--muted);font-size:12px;text-align:right}
+.bar{display:grid;grid-template-columns:92px 1fr 46px;align-items:center;gap:10px;margin:8px 0;font-size:14px}
+.track{position:relative;height:12px;border-radius:2px;background:color-mix(in srgb,var(--line) 60%,transparent)}
+.fill{position:absolute;left:0;top:0;bottom:0;border-radius:2px;transition:width .55s cubic-bezier(.65,0,.35,1)}
+.tick{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);opacity:.8}
+.pct{text-align:right;color:var(--muted)}
+.bar.top span:first-child{font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.chips span{font-size:12px;padding:3px 9px;border:1px solid var(--line);border-radius:3px;transition:border-color .3s,background .3s}
+.chips span.done{background:color-mix(in srgb,var(--focus) 12%,transparent)}.chips span.now{border-color:var(--focus)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style></head><body>
+<div class="wrap" id="root">
+ <div>
+  <div class="vf"><div class="stage" id="stage"><img src="__IMG__" alt=""><div class="thirds"></div><div id="ghosts"></div>
+   <div class="frame lock" id="frame"><i></i><i></i><i></i><i></i><b></b></div></div>
+   <div class="hud"><span class="rec" id="hstep"></span><span id="hsize"></span><span id="hact"></span></div></div>
+  <div class="controls"><button class="primary" id="play"></button><button id="restart" title="__T_RESTART__">↺</button>
+   <input type="range" id="scrub" min="0" value="0" aria-label="__T_REPLAY__"></div>
+  <div class="label">__T_FILM__</div><div class="film" id="film"></div>
+ </div>
+ <div class="reading">
+  <div class="duel"><div><div class="who">__T_ALONE__</div><div class="cls"><i id="c0"></i><span id="n0"></span></div><div class="conf" id="p0"></div></div>
+   <div><div class="who">__T_AGENT__</div><div class="cls"><i id="c1"></i><span id="n1"></span></div><div class="conf" id="p1"></div></div></div>
+  <div class="verdict" id="verdict"></div>
+  <div class="ph"><b>__T_PROBS__</b><small>__T_NOTE__</small></div><div id="bars"></div>
+  <div class="chips" id="chips"></div>
+ </div>
+</div>
+<script>
+const D=__DATA__;const S=D.steps,N=S.length;let k=0,timer=null;
+const $=id=>document.getElementById(id),pct=v=>(100*v).toFixed(1)+'%';
+const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function argmax(a){let m=0;a.forEach((v,i)=>{if(v>a[m])m=i});return m}
+$('scrub').max=N-1;
+$('bars').innerHTML=D.classes.map((c,i)=>`<div class="bar" id="b${i}"><span>${c}</span><div class="track"><div class="fill" style="background:${D.colors[c]}"></div><div class="tick" style="left:calc(${pct(S[0].probs[i])} - 1px)"></div></div><span class="pct"></span></div>`).join('');
+$('film').innerHTML=S.map((s,i)=>`<button data-k="${i}" aria-label="${D.t.step} ${i}"><img src="${s.thumb}" alt=""><span>${i} · ${D.classes[argmax(s.probs)]}</span></button>`).join('');
+$('film').onclick=e=>{const b=e.target.closest('button');if(b){stop();show(+b.dataset.k)}};
+$('chips').innerHTML=S.filter(s=>s.action!==null).map((s,i)=>`<span data-i="${i}">${D.glyphs[s.action]} ${D.actions[s.action]}</span>`).join('');
+const f0=argmax(S[0].probs);$('n0').textContent=D.classes[f0];$('c0').style.background=D.colors[D.classes[f0]];$('p0').textContent=pct(S[0].probs[f0]);
+function show(i,anim){k=i;const s=S[i],[x,y,w,h]=s.box,fr=$('frame');
+ Object.assign(fr.style,{left:pct(x),top:pct(y),width:pct(w),height:pct(h)});
+ $('ghosts').innerHTML=S.slice(Math.max(0,i-3),i).map(g=>`<div class="ghost" style="left:${pct(g.box[0])};top:${pct(g.box[1])};width:${pct(g.box[2])};height:${pct(g.box[3])}"></div>`).join('');
+ const a=argmax(s.probs),cn=D.classes[a];$('n1').textContent=cn;$('c1').style.background=D.colors[cn];$('p1').textContent=pct(s.probs[a]);
+ D.classes.forEach((c,j)=>{const b=$('b'+j);b.querySelector('.fill').style.width=pct(s.probs[j]);b.querySelector('.pct').textContent=Math.round(100*s.probs[j])+' %';b.classList.toggle('top',j===a)});
+ $('hstep').textContent=`${D.t.step} ${i} / ${N-1}`;$('hsize').textContent=`${D.t.frame} ${Math.round(100*w)} % ${D.t.of_image}`;
+ $('hact').textContent=s.action!==null?`${D.glyphs[s.action]} ${D.actions[s.action]}`:'';
+ [...$('film').children].forEach((b,j)=>b.classList.toggle('cur',j===i));
+ const cur=$('film').children[i];if(cur&&cur.scrollIntoView)cur.scrollIntoView({block:'nearest',inline:'nearest',behavior:reduce?'auto':'smooth'});
+ [...$('chips').children].forEach((c,j)=>{c.classList.toggle('done',j<i);c.classList.toggle('now',j===i)});
+ $('scrub').value=i;
+ const changed=argmax(S[N-1].probs)!==f0,v=$('verdict');
+ v.textContent=i<N-1?D.t.searching:(changed?D.t.changed:(N>1?D.t.same:D.t.kept));v.classList.toggle('changed',i===N-1&&changed)}
+function stop(){clearInterval(timer);timer=null;$('root').classList.remove('playing');$('play').textContent='▶ '+D.t.play}
+function play(){if(N<2){relock();return}if(k>=N-1)show(0);$('root').classList.add('playing');$('play').textContent='❚❚ '+D.t.pause;
+ timer=setInterval(()=>{if(k>=N-1){stop();return}show(k+1)},reduce?400:900)}
+function relock(){const fr=$('frame');fr.classList.remove('lock');void fr.offsetWidth;fr.classList.add('lock')}
+$('play').onclick=()=>timer?stop():play();$('restart').onclick=()=>{stop();show(0);relock();setTimeout(play,450)};
+$('scrub').oninput=e=>{stop();show(+e.target.value)};
+stop();show(0);if(N>1&&!reduce)setTimeout(play,700);else show(N-1);
+</script></body></html>"""
+
+
+def viewfinder_player(image: np.ndarray, traj, grid: WindowGrid, t: dict, c: dict) -> str:
+    """Viseur animé : le cadre glisse d'un pas à l'autre, les barres de probabilités suivent, lecture/pause,
+    curseur et pellicule cliquable. Tout tourne dans le navigateur, sans rappel au serveur."""
+    from PIL import Image
+
+    big = Image.fromarray(image).resize((600, 600), Image.LANCZOS)
+    steps = []
+    for s in traj:
+        crop = crop_resize(image, grid.pixel_box(s["window"], image.shape[1], image.shape[0]))
+        steps.append({"box": [round(float(v), 4) for v in s["box"]], "probs": [round(float(p), 4) for p in s["probs"]],
+                      "action": s["action"], "thumb": to_data_uri(Image.fromarray(crop).resize((96, 96)), "JPEG")})
+    data = {"steps": steps, "classes": list(CLASSES), "colors": CLASS_COLORS, "glyphs": ACTION_GLYPHS,
+            "actions": t["actions"], "t": {k: t[k] for k in ("step", "frame", "of_image", "changed", "same", "kept",
+                                                              "play", "pause", "searching")}}
+    html = PLAYER_HTML
+    for key, val in {"__BG__": c["bg"], "__SURFACE__": c["surface"], "__LINE__": c["line"], "__INK__": c["ink"],
+                     "__MUTED__": c["muted"], "__FOCUS__": c["focus"], "__FOCUSINK__": c["focus_ink"],
+                     "__SPRUCE__": c["spruce"], "__IMG__": to_data_uri(big, "JPEG"), "__T_RESTART__": t["restart"],
+                     "__T_REPLAY__": t["replay"], "__T_FILM__": t["film"], "__T_ALONE__": t["cnn_alone"],
+                     "__T_AGENT__": t["with_agent"], "__T_PROBS__": t["probs"], "__T_NOTE__": t["probs_note"]}.items():
+        html = html.replace(key, val)
+    return html.replace("__DATA__", json.dumps(data))
+
+
+LOOP_HTML = r"""<!DOCTYPE html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700&family=Public+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--surface:__SURFACE__;--line:__LINE__;--ink:__INK__;--muted:__MUTED__;--focus:__FOCUS__;--focus-ink:__FOCUSINK__}
+html,body{margin:0;background:transparent;color:var(--ink);font-family:'Public Sans',sans-serif}
+.wrap{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:30px;align-items:center}
+@media(max-width:760px){.wrap{grid-template-columns:1fr}}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.node rect{fill:var(--surface);stroke:var(--line);stroke-width:1.5;rx:4;transition:stroke .25s,fill .25s}
+.node text{fill:var(--ink);font:600 13px 'Public Sans',sans-serif;text-anchor:middle;pointer-events:none}
+.node text.sub{fill:var(--muted);font-weight:400;font-size:11.5px}
+.node{cursor:pointer;outline:none}.node:hover rect,.node:focus-visible rect{stroke:var(--focus)}
+.node.on rect{stroke:var(--focus);stroke-width:2.5}
+.node.agent rect{fill:var(--focus);stroke:var(--focus)}.node.agent text{fill:var(--focus-ink)}
+.edge{fill:none;stroke:var(--muted);stroke-width:1.6;opacity:.7}
+.edge.act{stroke:var(--focus);opacity:1}.edge.dash{stroke-dasharray:5 4}
+.pulse{fill:var(--focus)}
+.panel{border-left:4px solid var(--focus);padding:4px 0 4px 18px;min-height:130px}
+.panel h4{font:700 22px 'Bricolage Grotesque',sans-serif;margin:0 0 8px}
+.panel p{margin:0;line-height:1.55;color:var(--ink);max-width:46ch}
+.panel small{display:block;color:var(--muted);margin-top:12px;font-size:12.5px}
+@media (prefers-reduced-motion:reduce){.pulse{display:none}}
+</style></head><body><div class="wrap">
+<svg viewBox="0 0 720 330" role="img" aria-label="__TITLE__">
+ <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="__MUTED__"/></marker>
+ <marker id="arf" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="__FOCUS__"/></marker></defs>
+ <path class="edge" d="M140,70 L216,70" marker-end="url(#ar)"/>
+ <path class="edge" d="M380,70 L456,70" marker-end="url(#ar)"/>
+ <path class="edge" d="M560,100 L560,176" marker-end="url(#ar)"/>
+ <path class="edge dash" d="M660,85 L700,85 L700,293 L614,293" marker-end="url(#ar)"/>
+ <path class="edge dash" d="M560,268 L560,244" marker-end="url(#ar)"/>
+ <path class="edge act" d="M480,210 C380,210 300,170 300,104" marker-end="url(#arf)"/>
+ <path id="loop" d="M75,70 L300,70 L560,70 L560,210 C380,210 300,170 300,100" fill="none" stroke="none"/>
+ <circle class="pulse" r="6"><animateMotion dur="5s" repeatCount="indefinite"><mpath href="#loop"/></animateMotion></circle>
+ __NODES__
+ <text x="372" y="168" fill="__FOCUS__" font-size="12" font-weight="600" text-anchor="middle" font-family="Public Sans">__ACTION__</text>
+</svg>
+<div class="panel" id="panel" aria-live="polite"></div></div>
+<script>
+const N=__DATA__;const P=document.getElementById('panel');
+function pick(i){document.querySelectorAll('.node').forEach((n,j)=>n.classList.toggle('on',j===i));
+ P.innerHTML=`<h4>${N.nodes[i].title}</h4><p>${N.nodes[i].body}</p><small>${N.hint}</small>`}
+document.querySelectorAll('.node').forEach((n,i)=>{n.addEventListener('click',()=>pick(i));n.addEventListener('mouseenter',()=>pick(i));
+ n.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(i)}})});
+pick(N.start);
+</script></body></html>"""
+
+def loop_diagram(t: dict, c: dict) -> str:
+    """Schéma de la boucle agent ↔ environnement : un point lumineux suit le trajet, chaque bloc s'explique au survol."""
+    nodes = t["loop_nodes"]
+    order = ["photo", "frame", "cnn", "agent", "frame_back", "reward"]
+    svg = []
+    boxes = {"photo": (10, 40, 130, 60), "frame": (220, 40, 160, 60), "cnn": (460, 40, 200, 60),
+             "agent": (480, 180, 160, 60), "frame_back": None, "reward": (470, 268, 180, 50)}
+    shown = [k for k in order if boxes[k]]
+    for i, k in enumerate(shown):
+        x, y, w, h = boxes[k]
+        title, sub = nodes[k]["label"]
+        cls = "node agent" if k == "agent" else "node"
+        svg.append(f"<g class='{cls}' tabindex='0' role='button' aria-label='{title}'><rect x='{x}' y='{y}' width='{w}' "
+                   f"height='{h}' rx='4'/><text x='{x + w / 2}' y='{y + h / 2 - 3}'>{title}</text>"
+                   f"<text class='sub' x='{x + w / 2}' y='{y + h / 2 + 14}'>{sub}</text></g>")
+    data = {"nodes": [{"title": nodes[k]["label"][0], "body": nodes[k]["body"]} for k in shown],
+            "hint": t["loop_hint"], "start": shown.index("agent")}
+    html = LOOP_HTML
+    for key, val in {"__SURFACE__": c["surface"], "__LINE__": c["line"], "__INK__": c["ink"], "__MUTED__": c["muted"],
+                     "__FOCUS__": c["focus"], "__FOCUSINK__": c["focus_ink"], "__TITLE__": t["pipeline"],
+                     "__ACTION__": t["loop_action"], "__NODES__": "".join(svg)}.items():
+        html = html.replace(key, val)
+    return html.replace("__DATA__", json.dumps(data, ensure_ascii=False))
 
 
 # ---------------------------------------------------------------------------
@@ -597,57 +826,16 @@ def main():
             traj = run_agent_on_image(image, clf, agent, max_steps=max_steps, grid=grid, random_seed=seed)
             first, last = traj[0]["probs"], traj[-1]["probs"]
 
-            left, right = st.columns([1.15, 1], gap="large")
-            with left:
-                upto = st.slider(t["replay"], 0, len(traj) - 1, len(traj) - 1) if len(traj) > 1 else 0
-                cur = traj[upto]
-                act = traj[upto]["action"]
-                hud_right = (f"{ACTION_GLYPHS[act]} {t['actions'][act]}" if act is not None else "")
-                st.markdown(
-                    f"<div class='viewfinder'>{img_tag(render_viewfinder(image, traj, upto, grid, c), fmt='JPEG')}"
-                    f"<div class='hud'><span class='rec'>● {t['step']} {upto} / {len(traj) - 1}</span>"
-                    f"<span>{t['frame']} {cur['box'][2]:.0%} {t['of_image']}</span><span>{hud_right}</span></div></div>",
-                    unsafe_allow_html=True)
-                film = []
-                for k, s_ in enumerate(traj):
-                    crop = crop_resize(image, grid.pixel_box(s_["window"], image.shape[1], image.shape[0]))
-                    lab = CLASSES[int(s_["probs"].argmax())]
-                    film.append(f"<figure class='{'cur' if k == upto else ''}'>{img_tag(Image.fromarray(crop).resize((74, 74)), fmt='JPEG')}"
-                                f"<figcaption>{k} · {lab}</figcaption></figure>")
-                st.markdown(f"<div class='film-title'>{t['film']}</div><div class='film'>{''.join(film)}</div>",
-                            unsafe_allow_html=True)
-            with right:
-                pf, pa = int(first.argmax()), int(cur["probs"].argmax())
-                changed = pf != int(last.argmax())
-                verdict = t["changed"] if changed else (t["same"] if len(traj) > 1 else t["kept"])
-                duel = "".join(
-                    f"<div><div class='who'>{who}</div><div class='cls'><i style='background:{CLASS_COLORS[CLASSES[k]]}'></i>"
-                    f"{CLASSES[k]}</div><div class='conf'>{p.max():.1%}</div></div>"
-                    for who, k, p in [(t["cnn_alone"], pf, first), (t["with_agent"], pa, cur["probs"])])
-                chips = "".join(f"<span class='{'sel' if k == upto - 1 else ''}'>{ACTION_GLYPHS[s_['action']]} "
-                                f"{t['actions'][s_['action']]}</span>" for k, s_ in enumerate(traj) if s_["action"] is not None)
-                st.markdown(
-                    f"<div class='reading'><div class='duel'>{duel}</div>"
-                    f"<div class='verdict {'changed' if changed else ''}'>{verdict}</div>"
-                    f"<div class='probs-head'><b>{t['probs']}</b><small>{t['probs_note']}</small></div>"
-                    f"{prob_bars(first, cur['probs'])}<div class='chips'>{chips}</div></div>",
-                    unsafe_allow_html=True)
+            import streamlit.components.v1 as components
+
+            components.html(viewfinder_player(image, traj, grid, t, c), height=830, scrolling=True)
 
     # -- Comment ça marche ----------------------------------------------------------
     with tabs[1]:
         st.subheader(t["pipeline"])
-        g = t["graph"]
-        st.graphviz_chart(f"""
-digraph G {{ rankdir=LR; bgcolor="transparent"; pad=0.2; nodesep=0.35;
-  node [shape=box, style="filled", fontname="Helvetica", fontsize=12, penwidth=1.2,
-        fontcolor="{c['ink']}", color="{c['line']}", fillcolor="{c['surface']}"];
-  edge [color="{c['muted']}", fontcolor="{c['muted']}", fontname="Helvetica", fontsize=10];
-  img [label="{g[0]}"]; win [label="{g[1]}", color="{c['focus']}", penwidth=2.4];
-  cnn [label="{g[2]}"]; probs [label="{g[3]}"];
-  agent [label="{g[4]}", fillcolor="{c['focus']}", fontcolor="{c['focus_ink']}", color="{c['focus']}"];
-  rew [label="{g[5]}"];
-  img -> win; win -> cnn; cnn -> probs; probs -> agent [label="{g[6]}"]; probs -> rew; rew -> agent [style=dashed];
-  agent -> win [label="action", color="{c['focus']}", fontcolor="{c['focus']}"]; }}""")
+        import streamlit.components.v1 as components
+
+        components.html(loop_diagram(t, c), height=380)
         a, b = st.columns([1.1, 1], gap="large")
         with a:
             st.subheader(t["mdp"])
