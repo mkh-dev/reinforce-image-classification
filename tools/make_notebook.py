@@ -28,7 +28,7 @@ Ce notebook exécute **tout le projet de bout en bout** et produit toutes les fi
 |---|---|---|
 | 1 | Données Intel Image Classification, découpage train / rl / val / test | 3.2, 4, 5.1, 5.3 |
 | 2 | Fine-tuning du classifieur ResNet18 et **baseline** (CNN seul) | 2, 2.2, 3.4 |
-| 3 | Cache des sorties du CNN pour toutes les fenêtres possibles | 5.1, 5.2 |
+| 3 | Cache des sorties du CNN pour toutes les fenêtres possibles, et potentiel du recadrage | 5.1, 5.2 |
 | 4 | Environnement Gymnasium : état, actions, récompense, critères d'arrêt | 5.4, 5.5, 5.6 |
 | 5 | Vérification de REINFORCE sur CartPole | 3.1 |
 | 6 | Agent REINFORCE de référence : entraînement, validation, évaluation sur le test | 2.1, 3.3, 6 |
@@ -164,14 +164,35 @@ print('Cohérence cache / baseline (fenêtre 0 = image entière) :', float((cach
 """)
 
 md(r"""
+### Potentiel du recadrage : que peut-on espérer gagner ?
+
+Avant d'entraîner l'agent, on mesure ce que le recadrage **pourrait** apporter, directement à partir du cache :
+
+- **Oracle** : proportion d'images pour lesquelles *au moins une* des 217 fenêtres est bien classée. C'est la limite haute, impossible à atteindre sans connaître le label ;
+- **Heuristiques sans apprentissage** : toujours prendre la fenêtre la plus confiante, faire la moyenne des fenêtres, ou zoomer seulement quand le CNN hésite ;
+- **Borne supervisée** (`tools/reranker_probe.py`) : un réseau entraîné *avec les labels* à reconnaître les fenêtres bien classées. Il dispose de beaucoup plus d'information que l'agent REINFORCE, qui ne reçoit qu'une récompense.
+
+Si même la borne supervisée ne bat pas le CNN seul, c'est que les sorties du CNN ne permettent pas de savoir *quand* un recadrage aide.
+""")
+
+code(r"""
+import subprocess
+out = subprocess.run(['python', 'tools/analyze_cache.py', 'cache', 'splits'], capture_output=True, text=True).stdout
+out += subprocess.run(['python', 'tools/reranker_probe.py', 'cache', 'splits'], capture_output=True, text=True).stdout
+print(out)
+open('outputs/analyse_potentiel.txt', 'w').write(out)
+""")
+
+md(r"""
 ## 4. Environnement Gymnasium (M2)
 
 | Élément | Choix | Sujet |
 |---|---|---|
 | Épisode | une image ; la fenêtre démarre sur l'image entière | 5 |
-| État | features (512) du CNN pour la fenêtre courante, ou l'image 224 × 224 | 5.4 |
+| État | features (512) du CNN pour la fenêtre courante + probabilités du CNN sur la fenêtre (6) et sur l'image entière (6) + position de la fenêtre (4) + pas écoulés (1) ; ou l'image 224 × 224 | 5.4 |
 | Actions | haut, bas, gauche, droite (pas de 10 % de la fenêtre), rétrécir (−15 %, taille min. 50 %), valider | 5.5 |
-| Récompense | gain de confiance sur la vraie classe − 0,01 par pas, puis +1 / −1 selon la décision finale | 2.1 |
+| Récompense (« gain ») | gain de confiance sur la vraie classe − 0,01 par déplacement, puis à la fin **+1 si l'agent corrige une erreur du CNN seul, −1 s'il casse une bonne prédiction, 0 sinon**. Valider tout de suite rapporte exactement 0 : la récompense mesure l'apport de l'agent par rapport au CNN seul | 2.1 |
+| Tirage des épisodes | à l'entraînement, la moitié des épisodes est tirée parmi les images où le CNN hésite (confiance < 0,9 sur l'image entière, sans utiliser le label) | 5.1 |
 | Fin d'épisode | « valider », ou A : 10 pas max, B : 3 pas sans gain de confiance, C : 3 pas depuis la meilleure confiance | 5.6 |
 
 L'étiquette sert **uniquement** à calculer la récompense. Elle n'est jamais dans l'observation de l'agent (sujet 5.6 B). Les critères B et C utilisent la confiance maximale du CNN, sans le label, pour rester utilisables au test.
@@ -239,14 +260,14 @@ show('04_cartpole.png')
 md(r"""
 ## 6. Agent REINFORCE de référence (M3)
 
-**Politique :** un MLP (512 → 256 → 6, softmax) appliqué aux features du CNN gelé pour la fenêtre courante.
+**Politique :** un MLP (529 → 256 → 6, softmax) appliqué à l'état décrit en section 4.
 
 **Algorithme REINFORCE (Williams, 1992)**, avec :
 - des batchs de 16 épisodes ;
 - des retours actualisés G_t avec γ = 0,9 ;
 - une baseline par moyenne mobile et la normalisation des retours, pour réduire la variance ;
-- un bonus d'entropie de 0,01, pour garder de l'exploration ;
-- l'optimiseur Adam (lr = 1e-3), sur 500 itérations, soit 8 000 épisodes.
+- un bonus d'entropie de 0,02, pour garder de l'exploration ;
+- l'optimiseur Adam (lr = 3e-4), sur 500 itérations, soit 8 000 épisodes.
 
 Une validation est faite toutes les 25 itérations, en mode *greedy*, sur 1 000 images, et on garde le meilleur modèle (sujet 6). L'évaluation finale se fait sur les **3 000 images du test**.
 """)
@@ -281,7 +302,10 @@ from agent import ReinforceAgent
 agent = ReinforceAgent(); agent.load('results/reference_policy.pt')
 env = ImageWindowEnv(AGENT_DATA['test']['images'], AGENT_DATA['test']['labels'], cache=CACHE['test'])
 df = pd.read_csv('results/reference_test.csv')
-picks = list(df[(df.pred_full != df.label) & (df.pred_agent == df.label)]['index'][:3]) + list(df[df.steps > 1]['index'][:3])
+picks = list(df[(df.pred_full != df.label) & (df.pred_agent == df.label)]['index'][:3])
+picks += [i for i in df[df.steps > 1]['index'] if i not in picks][:6 - len(picks)]
+if not picks:                                   # l'agent valide toujours tout de suite : on montre quand même 4 images
+    picks = list(df['index'][:4])
 fig, axes = plt.subplots(1, len(picks), figsize=(3.2 * len(picks), 3.9))
 for ax, i in zip(np.atleast_1d(axes), picks):
     obs, info0 = env.reset(options={'index': int(i)}); done, acts = False, []
@@ -300,8 +324,8 @@ md(r"""
 
 Chaque expérience est une copie de `configs/reference.yaml` où l'on change **un seul** paramètre :
 
-- **agent (M3)** : taux d'apprentissage, γ, exploration (bonus d'entropie), nombre d'épisodes, baseline, normalisation, architecture (MLP sur features ou petit CNN sur l'image), position de la fenêtre en entrée ;
-- **environnement (M2)** : fonction de récompense, critère d'arrêt (A, B, C), nombre maximal de pas, pas de déplacement, taille minimale de la fenêtre, espace d'actions réduit.
+- **agent (M3)** : taux d'apprentissage, γ, exploration (bonus d'entropie), nombre d'épisodes, baseline, normalisation, architecture (MLP sur l'état ou petit CNN sur l'image) ;
+- **environnement (M2)** : fonction de récompense, coût des déplacements, contenu de l'état, tirage des images difficiles, critère d'arrêt (A, B, C), nombre maximal de pas, pas de déplacement, taille minimale de la fenêtre, espace d'actions réduit.
 
 Toutes les expériences utilisent les mêmes données, le même CNN et le même test : les conditions sont comparables.
 """)
@@ -331,15 +355,16 @@ show('10_comparaison_experiences.png')
 
 code(r"""
 GROUPS = {
-    '11_taux_apprentissage': ['reference', 'm3_lr_3e-4', 'm3_lr_1e-4'],
+    '11_taux_apprentissage': ['m3_lr_1e-3', 'reference', 'm3_lr_1e-4'],
     '12_gamma': ['m3_gamma_0.5', 'reference', 'm3_gamma_0.99'],
     '13_exploration_entropie': ['m3_entropy_0', 'reference', 'm3_entropy_0.05'],
     '14_reduction_variance': ['reference', 'm3_no_baseline', 'm3_no_normalize'],
-    '15_architecture': ['reference', 'm3_arch_cnn', 'm3_window_input'],
-    '16_recompense': ['reference', 'm2_reward_delta_conf', 'm2_reward_final'],
+    '15_architecture_et_etat': ['reference', 'm3_arch_cnn', 'm2_obs_features', 'm2_obs_features_window'],
+    '16_recompense': ['reference', 'm2_reward_delta_conf_penalty', 'm2_reward_delta_conf', 'm2_reward_final', 'm2_step_penalty_0'],
     '17_critere_arret': ['reference', 'm2_termination_B', 'm2_termination_C'],
     '18_pas_maximum': ['m2_max_steps_5', 'reference', 'm2_max_steps_20'],
     '19_deplacement_et_taille': ['m2_step_0.05', 'reference', 'm2_step_0.20', 'm2_min_size_0.7', 'm2_zoom_only'],
+    '20_tirage_images_difficiles': ['reference', 'm2_no_hard_sampling'],
 }
 for name, runs in GROUPS.items():
     runs = [r for r in runs if os.path.exists(f'logs/{r}_train.csv')]
@@ -363,7 +388,7 @@ synth = pd.DataFrame([
 ])
 display(synth.style.format({'accuracy': '{:.4f}', 'f1': '{:.4f}'}))
 json.dump({'baseline_accuracy': BASELINE_ACC, 'cnn_best_val': best_val, 'cnn_time_s': CNN_TIME,
-           'loading': LOADING.to_dict('records'), 'summaries': SUMMARIES}, open('outputs/resume.json', 'w'), indent=2)
+           'loading': LOADING.to_dict('records'), 'analyse_potentiel': out, 'summaries': SUMMARIES}, open('outputs/resume.json', 'w'), indent=2)
 !cp -r logs results outputs/ 2>/dev/null; rm -f outputs/results/*.pt
 !cd outputs && zip -qr ../outputs.zip . && cd .. && ls -la outputs.zip
 print(f'Durée totale du notebook : {(time.time() - T0) / 60:.1f} min')
