@@ -52,7 +52,42 @@ The implementation is checked on **CartPole-v1** first (`tools/cartpole_check.py
 
 Per-class F1 of the CNN: buildings 0.943 · forest 0.991 · glacier 0.897 · mountain 0.887 · sea 0.974 · street 0.955.
 
-During training the agent first explores (≈ 6 steps per episode, entropy 1.7), then converges in about 25 iterations to *select immediately* (1 step, val accuracy 0.953 = CNN alone). The 26 experiments of section 7 (one parameter changed at a time: learning rate, γ, entropy, number of episodes, baseline, normalisation, MLP vs CNN policy, reward, step cost, state content, sampling of hard images, termination A/B/C, max steps, step size, minimum window size, zoom-only actions) are run by the notebook; their table and curves are in `docs/` once exported.
+During training the agent first explores (≈ 6 steps per episode, entropy 1.7), then converges in about 25 iterations (400 episodes) to *select immediately* (1 step, validation accuracy 0.953 = CNN alone).
+
+![Reference learning curves](docs/figures/05_courbes_reference.png)
+
+| | |
+|---|---|
+| ![Dataset](docs/figures/01_exemples_dataset.png) | ![CNN fine-tuning](docs/figures/02_entrainement_cnn.png) |
+| Intel examples (test set) | ResNet18 fine-tuning: val accuracy 0.934 → **0.945** in 4 epochs (1.5 min on a T4) |
+| ![Random agent](docs/figures/03_episodes_agent_aleatoire.png) | ![CartPole](docs/figures/04_cartpole.png) |
+| Episodes played by a random agent (yellow: successive windows, red: final window) | REINFORCE sanity check on CartPole-v1 |
+| ![Confusion matrices](docs/figures/06_matrices_confusion.png) | ![Trajectories](docs/figures/09_trajectoires_agent.png) |
+| Confusion matrices, CNN alone vs CNN + agent | Trajectories of the trained agent on test images |
+
+### Section-7 experiments (one parameter changed at a time)
+
+All 26 experiments were trained on the same data, CNN and test set (`docs/results/resultats_experiences.csv`, curves in `docs/figures/10_*` to `20_*`):
+
+| Family | Experiments | Test accuracy | Mean steps |
+|---|---|---|---|
+| Learning rate | 1e-3 · **3e-4** · 1e-4 | 0.9397 | 1.0 |
+| Discount γ | 0.5 · **0.9** · 0.99 | 0.9397 | 1.0 |
+| Exploration (entropy bonus) | 0 · **0.02** · 0.05 | 0.9397 | 1.0 |
+| Training length | 250 · **500** · 1000 iterations | 0.9397 | 1.0 |
+| Variance reduction | **baseline + normalisation** · no baseline · no normalisation | 0.9397 | 1.0 |
+| Policy architecture | **MLP on CNN outputs** · small CNN on the 224 × 224 window | 0.9397 | 1.0 |
+| State | **features + probabilities** · features only · features + window position | 0.9397 | 1.0 |
+| Reward | **gain** · Δconfidence − step cost (+1/−1) · final ±1 | 0.9397 | 1.0 |
+| Reward without move cost | Δconfidence only · gain without step cost | 0.9397 | 10.0 |
+| Termination | **A** · B · C | 0.9397 | 1.0 |
+| Max steps | 5 · **10** · 20 | 0.9397 | 1.0 |
+| Window moves | step 5 % · **10 %** · 20 % · min size 70 % · zoom-only actions | 0.9397 | 1.0 |
+| Hard-image sampling | **50 %** · none | 0.9397 | 1.0 |
+
+(**bold** = reference value.) No configuration changes a single test prediction: 0 images fixed, 0 broken. When moving costs nothing, the agent uses its 10 steps but never changes the CNN's decision. Training cost: ≈ 17 s and ≈ 8,400 environment interactions per run thanks to the cache (cache lookups run ≈ 570× faster than calling the CNN at each step: 56,800 vs ≈ 99 steps/s).
+
+![Comparison of experiments](docs/figures/10_comparaison_experiences.png)
 
 ### Why the agent keeps the full image
 
@@ -65,9 +100,17 @@ Measured directly from the cache of CNN outputs (`tools/analyze_cache.py`, `tool
 | Always the most confident window | 0.9240 |
 | Mean of the 217 windows | 0.9337 |
 | Zoom on the most confident window only when the CNN hesitates (conf < 0.5 … 0.9) | 0.9250 – 0.9380 |
-| **Supervised re-ranker** trained *with labels* to recognise correct windows | 0.9360 – 0.9380 |
+| **Supervised re-ranker** trained *with labels* to recognise correct windows | 0.9343 – 0.9360 |
 
 The potential exists (159 of the 181 CNN errors have a correct window), but it cannot be exploited from what the agent observes: confidence-based rules lose accuracy, and even a supervised model — which receives far more information than a reward signal — does not beat the CNN alone. The Intel images are only 150 × 150: a crop adds no resolution, it only removes context. Given this observation, *select immediately* is the optimal policy, and REINFORCE finds it reliably. A gain would require a setting where regions bring new information (high-resolution images with a low-resolution global view, or a weaker classifier).
+
+## Streamlit demo
+
+`app.py` (FR / EN, dark / light theme) lets you pick a test image or upload a photo, replay the agent's trajectory step by step, compare *CNN alone* vs *CNN + agent* predictions, and browse the results and learning curves of every experiment. It uses `models/classifier.pt` (ResNet18, float16) and `models/policy.pt` from the notebook.
+
+```bash
+streamlit run app.py
+```
 
 ## Repository structure
 
@@ -80,6 +123,9 @@ The potential exists (159 of the 181 CNN errors have a correct window), but it c
 ├── evaluate.py          # M4 · metrics, confusion matrices, steps vs accuracy, examples, summary table
 ├── plots.py             # M4 · learning curves, comparisons
 ├── app.py               # Streamlit demo (FR / EN, dark / light)
+├── models/              # trained classifier (float16) and REINFORCE policy
+├── docs/                # figures, results (CSV / JSON) and training logs exported by the notebook
+├── examples/            # 12 test images for the demo
 ├── configs/             # reference.yaml + 26 one-parameter experiments (tools/make_configs.py)
 ├── notebooks/           # pipeline_complet.ipynb: the whole project end to end on Kaggle (GPU)
 ├── tools/               # CartPole check, cache analysis, supervised bound, notebook / config generators
@@ -105,7 +151,7 @@ pip install -r requirements.txt
 python -m pytest -q                                      # tests
 python tools/cartpole_check.py                           # REINFORCE sanity check on CartPole
 python run.py --config configs/m3_dummy_reinforce.yaml   # full pipeline on a dummy environment
-streamlit run app.py                                     # demo (needs models/classifier.pt and models/policy.pt)
+streamlit run app.py                                     # demo
 ```
 
 **Full experiment:** open `notebooks/pipeline_complet.ipynb` on Kaggle, add the dataset *puneet6060/intel-image-classification*, enable GPU and Internet, then *Run All* (≈ 1 h on a T4). It writes every figure, the results and `deliverables.zip` (models, figures, examples for the app).
