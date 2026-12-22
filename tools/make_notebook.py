@@ -300,7 +300,8 @@ code(r"""
 # Trajectoires de l'agent entraîné sur des images du test
 from agent import ReinforceAgent
 agent = ReinforceAgent(); agent.load('results/reference_policy.pt')
-env = ImageWindowEnv(AGENT_DATA['test']['images'], AGENT_DATA['test']['labels'], cache=CACHE['test'])
+from env import make_env
+env = make_env(REF, 'test', cache=CACHE['test'], images=AGENT_DATA['test']['images'], labels=AGENT_DATA['test']['labels'])
 df = pd.read_csv('results/reference_test.csv')
 picks = list(df[(df.pred_full != df.label) & (df.pred_agent == df.label)]['index'][:3])
 picks += [i for i in df[df.steps > 1]['index'] if i not in picks][:6 - len(picks)]
@@ -392,6 +393,39 @@ json.dump({'baseline_accuracy': BASELINE_ACC, 'cnn_best_val': best_val, 'cnn_tim
 !cp -r logs results outputs/ 2>/dev/null; rm -f outputs/results/*.pt
 !cd outputs && zip -qr ../outputs.zip . && cd .. && ls -la outputs.zip
 print(f'Durée totale du notebook : {(time.time() - T0) / 60:.1f} min')
+""")
+
+md(r"""
+### Livrables pour le dépôt et l'application Streamlit
+
+`deliverables.zip` regroupe ce qui est publié dans le dépôt : figures et résultats (`docs/`), classifieur en float16 et politique REINFORCE (`models/`, utilisés par `app.py`), et 12 images de test pour la démonstration (`examples/`).
+""")
+
+code(r"""
+import shutil, zipfile
+from PIL import Image as PILImage
+D = 'deliv'; shutil.rmtree(D, ignore_errors=True)
+for d in ['models', 'docs/figures', 'docs/results', 'docs/logs', 'examples']:
+    os.makedirs(f'{D}/{d}')
+sd = torch.load('classifier.pt', map_location='cpu')
+torch.save({k: v.half() if v.is_floating_point() else v for k, v in sd.items()}, f'{D}/models/classifier.pt')
+shutil.copy('results/reference_policy.pt', f'{D}/models/policy.pt')
+for f in glob.glob(f'{FIG}/*.png'):
+    shutil.copy(f, f'{D}/docs/figures/')
+for f in ['outputs/resume.json', 'outputs/resultats_experiences.csv', 'outputs/analyse_potentiel.txt',
+          'results/reference_test.csv'] + glob.glob('results/*_summary.json'):
+    shutil.copy(f, f'{D}/docs/results/')
+for f in glob.glob('logs/*.csv'):
+    shutil.copy(f, f'{D}/docs/logs/')
+paths, labels = list_split('test')
+for c in range(6):
+    for k, i in enumerate(np.flatnonzero(labels == c)[:2]):
+        PILImage.open(paths[i]).convert('RGB').save(f'{D}/examples/{CLASSES[c]}_{k + 1}.jpg', quality=92)
+with zipfile.ZipFile('deliverables.zip', 'w', zipfile.ZIP_DEFLATED) as z:
+    for p in glob.glob(f'{D}/**/*', recursive=True):
+        if os.path.isfile(p):
+            z.write(p, os.path.relpath(p, D))
+print('deliverables.zip :', round(os.path.getsize('deliverables.zip') / 1e6, 1), 'Mo')
 """)
 
 nb = {"cells": [{**c, "source": c["source"].splitlines(keepends=True)} for c in cells],
