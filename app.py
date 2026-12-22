@@ -59,6 +59,15 @@ T = {
         "no_models": "Modèles introuvables. Place `classifier.pt` et `policy.pt` dans `models/` "
                      "(ils sortent du notebook), ou définis CLASSIFIER_URL et POLICY_URL.",
         "no_examples": "Aucune photo dans `examples/`. Envoie une image pour commencer.",
+        "mode_traj": "Trajectoire de l'agent", "mode_map": "Carte des régions",
+        "rescan": "↻ Relancer le scan", "agent": "Avec l'agent, cadre choisi", "region": "Ce cadre seul",
+        "region_n": "région", "regions": "régions lues",
+        "region_same": "Ce cadre donne la même réponse que l'image entière.",
+        "region_diff": "Ce cadre seul ferait changer la réponse du CNN.",
+        "map_hint": "Chaque case est un cadre de 61 % de l'image, à une position de la grille. Survole une case : le "
+                    "viseur s'y place et le CNN la lit. Les flèches du clavier marchent aussi.",
+        "keys": "Clavier : <b>espace</b> lecture, <b>← →</b> pas par pas.",
+        "scanning": "Le CNN lit les 64 régions de la photo…",
         "replay": "Rejouer la trajectoire", "play": "Lire", "pause": "Pause", "restart": "Recommencer",
         "searching": "L'agent cherche son cadre…", "step": "pas", "frame": "cadre",
         "of_image": "de l'image", "film": "Ce que le CNN a vu à chaque pas",
@@ -109,6 +118,19 @@ T = {
         "strategies": {"cnn": "CNN seul, image entière", "oracle": "Oracle : un cadre correct existe (triche)",
                        "best": "Toujours le cadre le plus confiant", "mean": "Moyenne des 217 cadres",
                        "zoom": "Zoomer seulement quand le CNN hésite", "probe": "Modèle supervisé qui choisit le cadre"},
+        "points": "point(s) par rapport au CNN seul",
+        "strategy_desc": {
+            "oracle": "Pour chaque photo, on regarde s'il existe au moins un cadre bien classé parmi les 217. Il faut "
+                      "connaître la bonne réponse pour le choisir : c'est la limite haute, pas une méthode.",
+            "cnn": "Le ResNet18 fine-tuné voit la photo entière. C'est la référence à battre.",
+            "probe": "Un réseau entraîné avec les étiquettes apprend à repérer les cadres bien classés. Il a bien plus "
+                     "d'information que l'agent, et reste pourtant sous le CNN seul.",
+            "zoom": "Quand le CNN hésite (confiance sous un seuil), on prend le cadre le plus confiant. Meilleur seuil "
+                    "affiché : même lui ne fait pas mieux que le CNN seul.",
+            "mean": "On fait la moyenne des probabilités des 217 cadres. Les petits cadres, moins fiables, tirent le "
+                    "score vers le bas.",
+            "best": "On garde toujours le cadre où le CNN est le plus sûr de lui. Les cadres serrés sont souvent "
+                    "sûrs d'eux… et faux."},
         "acc_axis": "accuracy sur le test",
         "figures": "Figures du rapport", "figure_pick": "Figure",
         "no_results": "Les résultats apparaissent ici une fois le notebook exécuté (dossier docs/).",
@@ -144,6 +166,15 @@ T = {
         "no_models": "Models not found. Put `classifier.pt` and `policy.pt` in `models/` (they come from the "
                      "notebook), or set CLASSIFIER_URL and POLICY_URL.",
         "no_examples": "No photo in `examples/`. Upload an image to start.",
+        "mode_traj": "Agent trajectory", "mode_map": "Region map",
+        "rescan": "↻ Scan again", "agent": "With the agent, chosen frame", "region": "This frame alone",
+        "region_n": "region", "regions": "regions read",
+        "region_same": "This frame gives the same answer as the full image.",
+        "region_diff": "This frame alone would change the CNN's answer.",
+        "map_hint": "Each cell is a frame covering 61% of the image, at one grid position. Hover a cell: the viewfinder "
+                    "moves there and the CNN reads it. Arrow keys work too.",
+        "keys": "Keyboard: <b>space</b> play, <b>← →</b> step by step.",
+        "scanning": "The CNN is reading the 64 regions of the photo…",
         "replay": "Replay the trajectory", "play": "Play", "pause": "Pause", "restart": "Restart",
         "searching": "The agent is looking for its frame…", "step": "step", "frame": "frame",
         "of_image": "of the image", "film": "What the CNN saw at each step",
@@ -194,6 +225,18 @@ T = {
         "strategies": {"cnn": "CNN alone, full image", "oracle": "Oracle: a correct frame exists (cheating)",
                        "best": "Always the most confident frame", "mean": "Mean of the 217 frames",
                        "zoom": "Zoom only when the CNN hesitates", "probe": "Supervised model picking the frame"},
+        "points": "point(s) vs the CNN alone",
+        "strategy_desc": {
+            "oracle": "For each photo, we check whether at least one of the 217 frames is classified correctly. You need "
+                      "the right answer to pick it: an upper bound, not a method.",
+            "cnn": "The fine-tuned ResNet18 sees the whole photo. This is the baseline to beat.",
+            "probe": "A network trained with the labels learns to spot correctly classified frames. It has far more "
+                     "information than the agent, yet stays below the CNN alone.",
+            "zoom": "When the CNN hesitates (confidence below a threshold), take the most confident frame. Best threshold "
+                    "shown: it still does not beat the CNN alone.",
+            "mean": "Average the probabilities of the 217 frames. Small, less reliable frames pull the score down.",
+            "best": "Always keep the frame where the CNN is most confident. Tight frames are often confident… and "
+                    "wrong."},
         "acc_axis": "test accuracy",
         "figures": "Report figures", "figure_pick": "Figure",
         "no_results": "Results appear here once the notebook has run (docs/ folder).",
@@ -386,135 +429,237 @@ def parse_potential(path: str = "docs/results/analyse_potentiel.txt") -> dict | 
 PLAYER_HTML = r"""<!DOCTYPE html><html><head><meta charset="utf-8">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:__BG__;--surface:__SURFACE__;--line:__LINE__;--ink:__INK__;--muted:__MUTED__;--focus:__FOCUS__;--focus-ink:__FOCUSINK__;--spruce:__SPRUCE__}
+:root{--bg:__BG__;--surface:__SURFACE__;--line:__LINE__;--ink:__INK__;--muted:__MUTED__;--focus:__FOCUS__;--focus-ink:__FOCUSINK__;--spruce:__SPRUCE__;--ease:cubic-bezier(.65,0,.35,1)}
 *{box-sizing:border-box}html,body{margin:0;background:transparent;color:var(--ink);font-family:'Public Sans',sans-serif;font-variant-numeric:tabular-nums}
-.wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:34px;align-items:start}
+.wrap{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:34px;align-items:start}
 @media(max-width:820px){.wrap{grid-template-columns:1fr}.reading{border-left:none!important;padding-left:0!important}}
-.vf{background:#050909;border-radius:6px;padding:14px;position:relative}
-.stage{position:relative;width:100%;aspect-ratio:1;overflow:hidden;border-radius:2px;background:#000}
-.stage img{width:100%;height:100%;display:block;object-fit:cover}
-.thirds{position:absolute;inset:0;background:
- linear-gradient(to right,transparent calc(33.33% - .5px),rgba(255,255,255,.16) calc(33.33% - .5px),rgba(255,255,255,.16) calc(33.33% + .5px),transparent calc(33.33% + .5px),transparent calc(66.66% - .5px),rgba(255,255,255,.16) calc(66.66% - .5px),rgba(255,255,255,.16) calc(66.66% + .5px),transparent calc(66.66% + .5px)),
- linear-gradient(to bottom,transparent calc(33.33% - .5px),rgba(255,255,255,.16) calc(33.33% - .5px),rgba(255,255,255,.16) calc(33.33% + .5px),transparent calc(33.33% + .5px),transparent calc(66.66% - .5px),rgba(255,255,255,.16) calc(66.66% - .5px),rgba(255,255,255,.16) calc(66.66% + .5px),transparent calc(66.66% + .5px));pointer-events:none}
-.frame{position:absolute;box-shadow:0 0 0 9999px rgba(6,12,14,.52);transition:left .55s cubic-bezier(.65,0,.35,1),top .55s cubic-bezier(.65,0,.35,1),width .55s cubic-bezier(.65,0,.35,1),height .55s cubic-bezier(.65,0,.35,1)}
-.frame i{position:absolute;width:15%;height:15%;min-width:16px;min-height:16px;border:0 solid var(--focus)}
+/* sélecteur de mode */
+.modes{display:inline-flex;border:1px solid var(--line);border-radius:6px;padding:3px;gap:3px;margin-bottom:12px;background:var(--surface)}
+.modes button{border:0;background:transparent;color:var(--muted);font:600 13px 'Public Sans';padding:8px 14px;border-radius:4px;cursor:pointer;transition:background .25s,color .25s}
+.modes button[aria-pressed=true]{background:var(--focus);color:var(--focus-ink)}
+.modes button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+/* viseur */
+.vf{background:#050909;border-radius:8px;padding:14px;position:relative;box-shadow:0 18px 40px -24px rgba(0,0,0,.7)}
+.stage{position:relative;width:100%;aspect-ratio:1;overflow:hidden;border-radius:3px;background:#000;cursor:crosshair}
+.stage img{width:100%;height:100%;display:block;object-fit:cover;transition:transform .9s var(--ease)}
+.stage.zoom img{transform:scale(1.04)}
+.thirds{position:absolute;inset:0;pointer-events:none;background:
+ linear-gradient(to right,transparent 33.2%,rgba(255,255,255,.15) 33.2%,rgba(255,255,255,.15) 33.4%,transparent 33.4%,transparent 66.5%,rgba(255,255,255,.15) 66.5%,rgba(255,255,255,.15) 66.7%,transparent 66.7%),
+ linear-gradient(to bottom,transparent 33.2%,rgba(255,255,255,.15) 33.2%,rgba(255,255,255,.15) 33.4%,transparent 33.4%,transparent 66.5%,rgba(255,255,255,.15) 66.5%,rgba(255,255,255,.15) 66.7%,transparent 66.7%)}
+.scanline{position:absolute;left:0;right:0;height:2px;top:-4px;background:linear-gradient(90deg,transparent,var(--focus),transparent);opacity:0;pointer-events:none}
+.scanning .scanline{animation:scan 1.6s linear infinite;opacity:.9}
+@keyframes scan{from{top:-2%}to{top:101%}}
+.frame{position:absolute;box-shadow:0 0 0 9999px rgba(6,12,14,.55);transition:left .6s var(--ease),top .6s var(--ease),width .6s var(--ease),height .6s var(--ease);pointer-events:none}
+.frame i{position:absolute;width:16%;height:16%;min-width:16px;min-height:16px;border:0 solid var(--focus)}
 .frame i:nth-child(1){left:0;top:0;border-width:4px 0 0 4px}.frame i:nth-child(2){right:0;top:0;border-width:4px 4px 0 0}
 .frame i:nth-child(3){left:0;bottom:0;border-width:0 0 4px 4px}.frame i:nth-child(4){right:0;bottom:0;border-width:0 4px 4px 0}
 .frame b{position:absolute;left:50%;top:50%;width:14px;height:14px;transform:translate(-50%,-50%)}
 .frame b:before,.frame b:after{content:"";position:absolute;background:var(--focus)}
 .frame b:before{left:0;right:0;top:6px;height:2px}.frame b:after{top:0;bottom:0;left:6px;width:2px}
-.frame.lock{animation:lock .7s cubic-bezier(.2,.8,.2,1)}
-@keyframes lock{0%{transform:scale(1.16);opacity:.2}60%{transform:scale(.97);opacity:1}100%{transform:scale(1)}}
-.ghost{position:absolute;border:2px dashed rgba(255,255,255,.55);pointer-events:none;transition:opacity .4s}
-.hud{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:#CFDAD7;padding:9px 2px 0}
+.frame .tag{position:absolute;left:-4px;top:-30px;background:var(--focus);color:var(--focus-ink);font:700 12px 'Public Sans';padding:3px 8px;border-radius:3px;white-space:nowrap;transition:opacity .3s}
+.frame.lock{animation:lock .9s cubic-bezier(.2,.8,.2,1)}
+@keyframes lock{0%{transform:scale(1.25);opacity:0}55%{transform:scale(.96);opacity:1}75%{transform:scale(1.02)}100%{transform:scale(1)}}
+.ghost{position:absolute;border:2px dashed rgba(255,255,255,.5);pointer-events:none;animation:fade .5s}
+@keyframes fade{from{opacity:0}}
+.heat{position:absolute;inset:0;pointer-events:none}
+.heat div{position:absolute;opacity:0;transition:opacity .35s;mix-blend-mode:normal}
+.heat div.on{opacity:1}
+.hud{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:#CFDAD7;padding:10px 2px 0}
 .hud .rec{color:#F2C14E;font-weight:600}.hud .rec:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#F2C14E;margin-right:6px;vertical-align:1px}
-.playing .hud .rec:before{animation:blink 1s steps(2,start) infinite}@keyframes blink{to{visibility:hidden}}
+.busy .hud .rec:before{animation:blink 1s steps(2,start) infinite}@keyframes blink{to{visibility:hidden}}
 .controls{display:flex;align-items:center;gap:10px;margin-top:12px}
-button{font:600 13px 'Public Sans',sans-serif;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:7px 12px;cursor:pointer}
-button:hover,button:focus-visible{border-color:var(--focus);outline:none}
+button.ctl{font:600 13px 'Public Sans',sans-serif;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:8px 13px;cursor:pointer;transition:border-color .2s,transform .1s}
+button.ctl:hover,button.ctl:focus-visible{border-color:var(--focus);outline:none}button.ctl:active{transform:scale(.97)}
 button.primary{background:var(--focus);color:var(--focus-ink);border-color:var(--focus)}
-input[type=range]{flex:1;accent-color:var(--focus)}
-.film{display:flex;gap:8px;overflow-x:auto;margin-top:12px;padding-bottom:4px}
-.film button{padding:0;border:2px solid transparent;background:none;flex:0 0 70px;text-align:center;color:var(--muted)}
+input[type=range]{flex:1;accent-color:var(--focus);cursor:pointer}
+.speed{font-size:12px;color:var(--muted);white-space:nowrap}
+.film{display:flex;gap:8px;overflow-x:auto;margin-top:12px;padding-bottom:4px;scroll-behavior:smooth}
+.film button{padding:0;border:2px solid transparent;background:none;flex:0 0 70px;text-align:center;color:var(--muted);cursor:pointer;border-radius:4px;transition:border-color .25s,transform .2s}
+.film button:hover{transform:translateY(-2px)}
 .film button img{width:66px;height:66px;object-fit:cover;display:block;border-radius:3px}
-.film button span{font:500 11px 'Public Sans';display:block;margin-top:3px}
+.film button span{font:500 11px 'Public Sans';display:block;margin:3px 0 2px}
 .film button.cur{border-color:var(--focus)}.film button.cur span{color:var(--ink)}
 .label{font-size:13px;color:var(--muted);margin:16px 0 0}
+.mapgrid{display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr);gap:20px;align-items:start}
+.map{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;margin-top:12px}
+.map button{aspect-ratio:1;border:0;border-radius:3px;cursor:pointer;opacity:.12;transform:scale(.6);transition:opacity .35s,transform .35s var(--ease),outline-color .2s;outline:2px solid transparent;outline-offset:1px}
+.map button.on{opacity:1;transform:scale(1)}.map button.sel{outline-color:var(--ink)}
+.map button:focus-visible{outline-color:var(--focus)}
+.mix{display:flex;height:12px;border-radius:3px;overflow:hidden;margin-top:12px;background:var(--line)}
+.mix span{height:100%;transition:width .6s var(--ease)}
+.mixlegend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted);margin-top:8px}
+.mixlegend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:0}
+.hint{font-size:12.5px;color:var(--muted);margin-top:10px;line-height:1.5}
+.hidden{display:none!important}
+/* lecture */
 .reading{border-left:2px solid var(--line);padding-left:24px}
 .duel{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .duel>div{padding:14px 4px 14px 0}.duel>div+div{padding-left:16px;border-left:1px solid var(--line)}
 .who{font-size:13px;color:var(--muted)}
 .cls{font:800 30px/1.1 'Bricolage Grotesque',sans-serif;margin-top:4px;display:flex;align-items:center;gap:10px}
 .cls i{width:14px;height:14px;border-radius:50%;flex:none;transition:background .4s}
+.cls span{display:inline-block}.cls span.pop{animation:pop .45s cubic-bezier(.2,.9,.3,1.4)}
+@keyframes pop{0%{transform:translateY(8px);opacity:0}100%{transform:none;opacity:1}}
 .conf{font-size:14px;color:var(--muted);margin-top:2px}
-.verdict{margin:16px 0 20px;padding:11px 14px;border-left:4px solid var(--focus);background:color-mix(in srgb,var(--focus) 11%,transparent);font-weight:600;font-size:15px}
+.verdict{margin:16px 0 20px;padding:11px 14px;border-left:4px solid var(--focus);background:color-mix(in srgb,var(--focus) 11%,transparent);font-weight:600;font-size:15px;transition:background .4s,border-color .4s}
 .verdict.changed{border-left-color:var(--spruce);background:color-mix(in srgb,var(--spruce) 15%,transparent)}
 .ph{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px}
 .ph b{font:700 17px 'Bricolage Grotesque',sans-serif}.ph small{color:var(--muted);font-size:12px;text-align:right}
-.bar{display:grid;grid-template-columns:92px 1fr 46px;align-items:center;gap:10px;margin:8px 0;font-size:14px}
-.track{position:relative;height:12px;border-radius:2px;background:color-mix(in srgb,var(--line) 60%,transparent)}
-.fill{position:absolute;left:0;top:0;bottom:0;border-radius:2px;transition:width .55s cubic-bezier(.65,0,.35,1)}
+.bar{display:grid;grid-template-columns:92px 1fr 46px;align-items:center;gap:10px;margin:8px 0;font-size:14px;border-radius:3px;cursor:default}
+.track{position:relative;height:12px;border-radius:2px;background:color-mix(in srgb,var(--line) 55%,transparent)}
+.fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:2px;transition:width .6s var(--ease)}
 .tick{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);opacity:.8}
 .pct{text-align:right;color:var(--muted)}
-.bar.top span:first-child{font-weight:600}
+.bar.top span:first-child{font-weight:700}.bar:hover .fill{filter:brightness(1.15)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
 .chips span{font-size:12px;padding:3px 9px;border:1px solid var(--line);border-radius:3px;transition:border-color .3s,background .3s}
 .chips span.done{background:color-mix(in srgb,var(--focus) 12%,transparent)}.chips span.now{border-color:var(--focus)}
-@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.kbd{font-size:12px;color:var(--muted);margin-top:16px}.kbd b{border:1px solid var(--line);border-radius:3px;padding:0 5px;font-weight:600}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important;animation-duration:.01s!important}}
 </style></head><body>
 <div class="wrap" id="root">
  <div>
-  <div class="vf"><div class="stage" id="stage"><img src="__IMG__" alt=""><div class="thirds"></div><div id="ghosts"></div>
-   <div class="frame lock" id="frame"><i></i><i></i><i></i><i></i><b></b></div></div>
+  <div class="modes" role="group"><button id="mTraj" aria-pressed="true">__T_MODE_TRAJ__</button><button id="mMap" aria-pressed="false">__T_MODE_MAP__</button></div>
+  <div class="vf"><div class="stage" id="stage"><img src="__IMG__" alt=""><div class="heat" id="heat"></div><div class="thirds"></div><div id="ghosts"></div><div class="scanline"></div>
+   <div class="frame" id="frame"><i></i><i></i><i></i><i></i><b></b><span class="tag" id="tag"></span></div></div>
    <div class="hud"><span class="rec" id="hstep"></span><span id="hsize"></span><span id="hact"></span></div></div>
-  <div class="controls"><button class="primary" id="play"></button><button id="restart" title="__T_RESTART__">↺</button>
-   <input type="range" id="scrub" min="0" value="0" aria-label="__T_REPLAY__"></div>
-  <div class="label">__T_FILM__</div><div class="film" id="film"></div>
+  <div id="pTraj">
+   <div class="controls"><button class="ctl primary" id="play"></button><button class="ctl" id="restart" title="__T_RESTART__" aria-label="__T_RESTART__">↺</button>
+    <input type="range" id="scrub" min="0" value="0" aria-label="__T_REPLAY__"><button class="ctl speed" id="speed">1×</button></div>
+   <div class="label">__T_FILM__</div><div class="film" id="film"></div>
+  </div>
+  <div id="pMap" class="hidden"><div class="mapgrid">
+   <div class="map" id="map"></div>
+   <div><div class="controls" style="margin-top:12px"><button class="ctl primary" id="rescan">__T_RESCAN__</button></div>
+    <div class="speed" id="mapcount" style="margin-top:10px"></div>
+    <div class="mix" id="mix"></div><div class="mixlegend" id="mixlegend"></div>
+    <div class="hint">__T_MAP_HINT__</div></div>
+  </div></div>
  </div>
  <div class="reading">
   <div class="duel"><div><div class="who">__T_ALONE__</div><div class="cls"><i id="c0"></i><span id="n0"></span></div><div class="conf" id="p0"></div></div>
-   <div><div class="who">__T_AGENT__</div><div class="cls"><i id="c1"></i><span id="n1"></span></div><div class="conf" id="p1"></div></div></div>
+   <div><div class="who" id="who1">__T_AGENT__</div><div class="cls"><i id="c1"></i><span id="n1"></span></div><div class="conf" id="p1"></div></div></div>
   <div class="verdict" id="verdict"></div>
   <div class="ph"><b>__T_PROBS__</b><small>__T_NOTE__</small></div><div id="bars"></div>
   <div class="chips" id="chips"></div>
+  <div class="kbd">__T_KEYS__</div>
  </div>
 </div>
 <script>
-const D=__DATA__;const S=D.steps,N=S.length;let k=0,timer=null;
+const D=__DATA__;const S=D.steps,N=S.length,M=D.map;let k=0,timer=null,mode='traj',speed=1,mapTimer=null,sel=-1;
 const $=id=>document.getElementById(id),pct=v=>(100*v).toFixed(1)+'%';
 const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-function argmax(a){let m=0;a.forEach((v,i)=>{if(v>a[m])m=i});return m}
+const argmax=a=>a.reduce((m,v,i)=>v>a[m]?i:m,0);
 $('scrub').max=N-1;
-$('bars').innerHTML=D.classes.map((c,i)=>`<div class="bar" id="b${i}"><span>${c}</span><div class="track"><div class="fill" style="background:${D.colors[c]}"></div><div class="tick" style="left:calc(${pct(S[0].probs[i])} - 1px)"></div></div><span class="pct"></span></div>`).join('');
+$('bars').innerHTML=D.classes.map((c,i)=>`<div class="bar" id="b${i}"><span>${c}</span><div class="track"><div class="fill" style="background:${D.colors[c]}"></div><div class="tick" style="left:calc(${pct(S[0].probs[i])} - 1px)"></div></div><span class="pct">0 %</span></div>`).join('');
 $('film').innerHTML=S.map((s,i)=>`<button data-k="${i}" aria-label="${D.t.step} ${i}"><img src="${s.thumb}" alt=""><span>${i} · ${D.classes[argmax(s.probs)]}</span></button>`).join('');
 $('film').onclick=e=>{const b=e.target.closest('button');if(b){stop();show(+b.dataset.k)}};
-$('chips').innerHTML=S.filter(s=>s.action!==null).map((s,i)=>`<span data-i="${i}">${D.glyphs[s.action]} ${D.actions[s.action]}</span>`).join('');
+$('chips').innerHTML=S.filter(s=>s.action!==null).map(s=>`<span>${D.glyphs[s.action]} ${D.actions[s.action]}</span>`).join('');
 const f0=argmax(S[0].probs);$('n0').textContent=D.classes[f0];$('c0').style.background=D.colors[D.classes[f0]];$('p0').textContent=pct(S[0].probs[f0]);
-function show(i,anim){k=i;const s=S[i],[x,y,w,h]=s.box,fr=$('frame');
- Object.assign(fr.style,{left:pct(x),top:pct(y),width:pct(w),height:pct(h)});
+function setFrame(box,tag){const fr=$('frame');Object.assign(fr.style,{left:pct(box[0]),top:pct(box[1]),width:pct(box[2]),height:pct(box[3])});$('tag').textContent=tag||'';$('tag').style.opacity=tag?1:0}
+function relock(){const fr=$('frame');fr.classList.remove('lock');void fr.offsetWidth;fr.classList.add('lock')}
+function reading(probs,who){const a=argmax(probs),cn=D.classes[a],n1=$('n1');
+ if(n1.textContent!==cn){n1.textContent=cn;n1.classList.remove('pop');void n1.offsetWidth;n1.classList.add('pop')}
+ $('c1').style.background=D.colors[cn];$('p1').textContent=pct(probs[a]);$('who1').textContent=who;
+ D.classes.forEach((c,j)=>{const b=$('b'+j);b.querySelector('.fill').style.width=pct(probs[j]);b.querySelector('.pct').textContent=Math.round(100*probs[j])+' %';b.classList.toggle('top',j===a)})}
+function show(i){k=i;const s=S[i];setFrame(s.box,`${D.t.step} ${i} · ${D.classes[argmax(s.probs)]}`);
  $('ghosts').innerHTML=S.slice(Math.max(0,i-3),i).map(g=>`<div class="ghost" style="left:${pct(g.box[0])};top:${pct(g.box[1])};width:${pct(g.box[2])};height:${pct(g.box[3])}"></div>`).join('');
- const a=argmax(s.probs),cn=D.classes[a];$('n1').textContent=cn;$('c1').style.background=D.colors[cn];$('p1').textContent=pct(s.probs[a]);
- D.classes.forEach((c,j)=>{const b=$('b'+j);b.querySelector('.fill').style.width=pct(s.probs[j]);b.querySelector('.pct').textContent=Math.round(100*s.probs[j])+' %';b.classList.toggle('top',j===a)});
- $('hstep').textContent=`${D.t.step} ${i} / ${N-1}`;$('hsize').textContent=`${D.t.frame} ${Math.round(100*w)} % ${D.t.of_image}`;
+ reading(s.probs,D.t.agent);
+ $('hstep').textContent=`${D.t.step} ${i} / ${N-1}`;$('hsize').textContent=`${D.t.frame} ${Math.round(100*s.box[2])} % ${D.t.of_image}`;
  $('hact').textContent=s.action!==null?`${D.glyphs[s.action]} ${D.actions[s.action]}`:'';
  [...$('film').children].forEach((b,j)=>b.classList.toggle('cur',j===i));
- const cur=$('film').children[i];if(cur&&cur.scrollIntoView)cur.scrollIntoView({block:'nearest',inline:'nearest',behavior:reduce?'auto':'smooth'});
+ const cur=$('film').children[i];if(cur)$('film').scrollLeft=Math.max(0,cur.offsetLeft-$('film').clientWidth/2);
  [...$('chips').children].forEach((c,j)=>{c.classList.toggle('done',j<i);c.classList.toggle('now',j===i)});
- $('scrub').value=i;
- const changed=argmax(S[N-1].probs)!==f0,v=$('verdict');
- v.textContent=i<N-1?D.t.searching:(changed?D.t.changed:(N>1?D.t.same:D.t.kept));v.classList.toggle('changed',i===N-1&&changed)}
-function stop(){clearInterval(timer);timer=null;$('root').classList.remove('playing');$('play').textContent='▶ '+D.t.play}
-function play(){if(N<2){relock();return}if(k>=N-1)show(0);$('root').classList.add('playing');$('play').textContent='❚❚ '+D.t.pause;
- timer=setInterval(()=>{if(k>=N-1){stop();return}show(k+1)},reduce?400:900)}
-function relock(){const fr=$('frame');fr.classList.remove('lock');void fr.offsetWidth;fr.classList.add('lock')}
-$('play').onclick=()=>timer?stop():play();$('restart').onclick=()=>{stop();show(0);relock();setTimeout(play,450)};
+ $('scrub').value=i;const changed=argmax(S[N-1].probs)!==f0,v=$('verdict');
+ v.textContent=timer&&i<N-1?D.t.searching:(changed?D.t.changed:(N>1?D.t.same:D.t.kept));v.classList.toggle('changed',i===N-1&&changed)}
+function stop(){clearInterval(timer);timer=null;$('root').classList.remove('busy');$('play').textContent='▶ '+D.t.play;if(mode==='traj')show(k)}
+function play(){if(N<2){relock();show(0);return}if(k>=N-1)show(0);$('root').classList.add('busy');$('play').textContent='❚❚ '+D.t.pause;show(k);
+ timer=setInterval(()=>{if(k>=N-1){stop();return}show(k+1)},(reduce?300:950)/speed)}
+$('play').onclick=()=>timer?stop():play();$('restart').onclick=()=>{stop();show(0);relock();setTimeout(play,500)};
+$('speed').onclick=()=>{speed=speed===1?2:speed===2?0.5:1;$('speed').textContent=speed+'×';if(timer){stop();play()}};
 $('scrub').oninput=e=>{stop();show(+e.target.value)};
-stop();show(0);if(N>1&&!reduce)setTimeout(play,700);else show(N-1);
+/* carte des régions */
+const G=Math.round(Math.sqrt(M.length));
+$('map').style.gridTemplateColumns=`repeat(${G},1fr)`;
+$('map').innerHTML=M.map((m,i)=>`<button data-i="${i}" aria-label="${D.classes[argmax(m.probs)]} ${Math.round(100*Math.max(...m.probs))} %" style="background:${D.colors[D.classes[argmax(m.probs)]]}"></button>`).join('');
+$('heat').innerHTML=M.map(m=>{const c=D.colors[D.classes[argmax(m.probs)]],cx=m.box[0]+m.box[2]/2,cy=m.box[1]+m.box[3]/2,w=0.04;return `<div style="left:${pct(cx-w/2)};top:${pct(cy-w/2)};width:${pct(w)};height:${pct(w)};background:${c};border-radius:50%;box-shadow:0 0 0 2px rgba(0,0,0,.35)"></div>`}).join('');
+function counts(n){const c={};M.slice(0,n).forEach(m=>{const k=D.classes[argmax(m.probs)];c[k]=(c[k]||0)+1});return c}
+function mix(n){const c=counts(n),tot=Math.max(1,n);$('mix').innerHTML=D.classes.map(k=>`<span style="width:${100*(c[k]||0)/tot}%;background:${D.colors[k]}"></span>`).join('');
+ $('mixlegend').innerHTML=D.classes.filter(k=>c[k]).sort((a,b)=>c[b]-c[a]).map(k=>`<span><i style="background:${D.colors[k]}"></i>${k} ${c[k]}</span>`).join('');
+ $('mapcount').textContent=`${n} / ${M.length} ${D.t.regions}`}
+function pick(i){sel=i;const m=M[i];[...$('map').children].forEach((b,j)=>b.classList.toggle('sel',j===i));
+ setFrame(m.box,`${D.classes[argmax(m.probs)]} · ${Math.round(100*Math.max(...m.probs))} %`);reading(m.probs,D.t.region);
+ $('hstep').textContent=`${D.t.region_n} ${i+1} / ${M.length}`;$('hsize').textContent=`${D.t.frame} ${Math.round(100*m.box[2])} % ${D.t.of_image}`;$('hact').textContent='';
+ const a=argmax(m.probs),v=$('verdict');v.textContent=a===f0?D.t.region_same:D.t.region_diff;v.classList.toggle('changed',a!==f0)}
+function scan(){clearInterval(mapTimer);let n=0;const cells=[...$('map').children],dots=[...$('heat').children];
+ cells.forEach(b=>b.classList.remove('on'));dots.forEach(d=>d.classList.remove('on'));$('root').classList.add('busy');$('stage').classList.add('scanning');
+ mapTimer=setInterval(()=>{if(n>=M.length){clearInterval(mapTimer);$('root').classList.remove('busy');$('stage').classList.remove('scanning');pick(sel>=0?sel:0);return}
+  cells[n].classList.add('on');dots[n].classList.add('on');pick(n);n++;mix(n)},reduce?10:70)}
+$('map').addEventListener('mouseover',e=>{const b=e.target.closest('button');if(b&&!mapTimer_running())pick(+b.dataset.i)});
+$('map').onclick=e=>{const b=e.target.closest('button');if(b){clearInterval(mapTimer);finishMap();pick(+b.dataset.i)}};
+function mapTimer_running(){return $('root').classList.contains('busy')}
+function finishMap(){[...$('map').children].forEach(b=>b.classList.add('on'));[...$('heat').children].forEach(d=>d.classList.add('on'));$('root').classList.remove('busy');$('stage').classList.remove('scanning');mix(M.length)}
+$('rescan').onclick=()=>{sel=-1;scan()};
+function setMode(m){mode=m;$('mTraj').setAttribute('aria-pressed',m==='traj');$('mMap').setAttribute('aria-pressed',m==='map');
+ $('pTraj').classList.toggle('hidden',m!=='traj');$('pMap').classList.toggle('hidden',m!=='map');$('chips').classList.toggle('hidden',m!=='traj');
+ $('heat').classList.toggle('hidden',m!=='map');$('ghosts').classList.toggle('hidden',m!=='traj');
+ if(m==='map'){clearInterval(timer);timer=null;$('play').textContent='▶ '+D.t.play;scan()}else{clearInterval(mapTimer);finishMap();$('root').classList.remove('busy');$('stage').classList.remove('scanning');relock();show(N-1)}}
+$('mTraj').onclick=()=>setMode('traj');$('mMap').onclick=()=>setMode('map');
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;
+ if(mode==='traj'){if(e.key===' '){e.preventDefault();timer?stop():play()}if(e.key==='ArrowRight'){stop();show(Math.min(N-1,k+1))}if(e.key==='ArrowLeft'){stop();show(Math.max(0,k-1))}}
+ else{const i=sel<0?0:sel;if(e.key==='ArrowRight')pick(Math.min(M.length-1,i+1));if(e.key==='ArrowLeft')pick(Math.max(0,i-1));if(e.key==='ArrowDown')pick(Math.min(M.length-1,i+G));if(e.key==='ArrowUp')pick(Math.max(0,i-G))}});
+/* ouverture : mise au point, puis lecture ; si l'agent valide tout de suite, on enchaîne sur le scan des régions */
+$('heat').classList.add('hidden');$('play').textContent='▶ '+D.t.play;$('stage').classList.add('zoom');
+setFrame([0.08,0.08,0.84,0.84],'');show(0);relock();
+setTimeout(()=>{$('stage').classList.remove('zoom');if(N>1)play();else if(M.length&&D.autoscan)setTimeout(()=>setMode('map'),1400)},reduce?0:700);
 </script></body></html>"""
 
 
-def viewfinder_player(image: np.ndarray, traj, grid: WindowGrid, t: dict, c: dict) -> str:
-    """Viseur animé : le cadre glisse d'un pas à l'autre, les barres de probabilités suivent, lecture/pause,
-    curseur et pellicule cliquable. Tout tourne dans le navigateur, sans rappel au serveur."""
+def viewfinder_player(image: np.ndarray, traj, grid: WindowGrid, t: dict, c: dict, region_probs=None,
+                      autoscan: bool = True) -> str:
+    """Viseur animé : trajectoire de l'agent (lecture, pause, vitesse, curseur, pellicule, clavier) et carte des
+    régions (le CNN lit chaque cadre de la grille ; survol = le cadre s'y place). Tout tourne dans le navigateur."""
     from PIL import Image
 
-    big = Image.fromarray(image).resize((600, 600), Image.LANCZOS)
+    big = Image.fromarray(image).resize((640, 640), Image.LANCZOS)
     steps = []
     for s in traj:
         crop = crop_resize(image, grid.pixel_box(s["window"], image.shape[1], image.shape[0]))
         steps.append({"box": [round(float(v), 4) for v in s["box"]], "probs": [round(float(p), 4) for p in s["probs"]],
                       "action": s["action"], "thumb": to_data_uri(Image.fromarray(crop).resize((96, 96)), "JPEG")})
-    data = {"steps": steps, "classes": list(CLASSES), "colors": CLASS_COLORS, "glyphs": ACTION_GLYPHS,
-            "actions": t["actions"], "t": {k: t[k] for k in ("step", "frame", "of_image", "changed", "same", "kept",
-                                                              "play", "pause", "searching")}}
+    regions = []
+    if region_probs is not None:
+        for w, p in zip(region_windows(grid), region_probs):
+            regions.append({"box": [round(float(v), 4) for v in grid.coords[w]], "probs": [round(float(x), 4) for x in p]})
+    data = {"steps": steps, "map": regions, "autoscan": autoscan, "classes": list(CLASSES), "colors": CLASS_COLORS,
+            "glyphs": ACTION_GLYPHS, "actions": t["actions"],
+            "t": {k: t[k] for k in ("step", "frame", "of_image", "changed", "same", "kept", "play", "pause", "searching",
+                                    "agent", "region", "region_n", "regions", "region_same", "region_diff")}}
     html = PLAYER_HTML
     for key, val in {"__BG__": c["bg"], "__SURFACE__": c["surface"], "__LINE__": c["line"], "__INK__": c["ink"],
                      "__MUTED__": c["muted"], "__FOCUS__": c["focus"], "__FOCUSINK__": c["focus_ink"],
                      "__SPRUCE__": c["spruce"], "__IMG__": to_data_uri(big, "JPEG"), "__T_RESTART__": t["restart"],
                      "__T_REPLAY__": t["replay"], "__T_FILM__": t["film"], "__T_ALONE__": t["cnn_alone"],
-                     "__T_AGENT__": t["with_agent"], "__T_PROBS__": t["probs"], "__T_NOTE__": t["probs_note"]}.items():
+                     "__T_AGENT__": t["with_agent"], "__T_PROBS__": t["probs"], "__T_NOTE__": t["probs_note"],
+                     "__T_MODE_TRAJ__": t["mode_traj"], "__T_MODE_MAP__": t["mode_map"], "__T_RESCAN__": t["rescan"],
+                     "__T_MAP_HINT__": t["map_hint"], "__T_KEYS__": t["keys"]}.items():
         html = html.replace(key, val)
-    return html.replace("__DATA__", json.dumps(data))
+    return html.replace("__DATA__", json.dumps(data, ensure_ascii=False))
+
+
+def region_windows(grid: WindowGrid) -> list[int]:
+    """Les 64 cadres de taille 61 % : une grille 8 × 8 de positions, ordonnée ligne par ligne."""
+    coords = np.asarray(grid.coords)
+    sizes = sorted(set(np.round(coords[:, 2], 3)))
+    level = sizes[1] if len(sizes) > 1 else sizes[0]
+    idx = [i for i in range(len(coords)) if round(float(coords[i, 2]), 3) == level]
+    return sorted(idx, key=lambda i: (round(float(coords[i, 1]), 3), round(float(coords[i, 0]), 3)))
+
+
+def region_scan(image: np.ndarray, clf, grid: WindowGrid) -> np.ndarray:
+    """Probabilités du CNN pour chaque cadre de region_windows (un seul passage en batch)."""
+    crops = np.stack([crop_resize(image, grid.pixel_box(w, image.shape[1], image.shape[0])) for w in region_windows(grid)])
+    return clf.predict_proba(crops)
 
 
 LOOP_HTML = r"""<!DOCTYPE html><html><head><meta charset="utf-8">
@@ -589,6 +734,92 @@ def loop_diagram(t: dict, c: dict) -> str:
     return html.replace("__DATA__", json.dumps(data, ensure_ascii=False))
 
 
+RESULTS_HTML = r"""<!DOCTYPE html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--surface:__SURFACE__;--line:__LINE__;--ink:__INK__;--muted:__MUTED__;--focus:__FOCUS__;--spruce:__SPRUCE__;--ease:cubic-bezier(.65,0,.35,1)}
+*{box-sizing:border-box}html,body{margin:0;background:transparent;color:var(--ink);font-family:'Public Sans',sans-serif;font-variant-numeric:tabular-nums}
+.answer{font:700 clamp(22px,2.6vw,31px)/1.25 'Bricolage Grotesque',sans-serif;max-width:30ch;margin:0 0 22px}
+.ledger{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:2px solid var(--ink);border-bottom:1px solid var(--line)}
+@media(max-width:760px){.ledger{grid-template-columns:repeat(2,1fr)}.split{grid-template-columns:1fr!important}}
+.ledger>div{padding:16px 14px 16px 0}.ledger>div+div{padding-left:14px;border-left:1px solid var(--line)}
+.v{font:800 32px 'Bricolage Grotesque',sans-serif}.k{font-weight:600;margin-top:2px}.s{color:var(--muted);font-size:13px}
+h3{font:700 24px 'Bricolage Grotesque',sans-serif;margin:34px 0 14px}
+.split{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:34px;align-items:start}
+.row{display:grid;grid-template-columns:230px 1fr 64px;gap:12px;align-items:center;padding:7px 6px;border-radius:4px;cursor:pointer;transition:background .2s}
+.row:hover,.row.sel{background:color-mix(in srgb,var(--focus) 10%,transparent)}
+.row .name{font-size:14px}.row .val{text-align:right;font-weight:600}
+.track{position:relative;height:20px}
+.fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:2px;transition:width 1.1s var(--ease)}
+.ref{position:absolute;top:-6px;bottom:-6px;width:2px;border-left:2px dashed var(--focus);pointer-events:none}
+.axis{display:grid;grid-template-columns:230px 1fr 64px;gap:12px;padding:0 6px;font-size:12px;color:var(--muted)}
+.axis div{display:flex;justify-content:space-between}
+.detail{border-left:4px solid var(--focus);padding:6px 0 6px 18px;min-height:150px}
+.detail b{font:700 19px 'Bricolage Grotesque',sans-serif;display:block;margin-bottom:6px}
+.detail p{margin:0;line-height:1.55;max-width:46ch}
+.detail .delta{display:inline-block;margin-top:10px;font-weight:700;padding:2px 8px;border-radius:3px}
+.pos{color:#1d6b3a;background:#bfe5c9}.neg{color:#7a2a17;background:#f3c9bd}.zero{color:var(--ink);background:color-mix(in srgb,var(--focus) 25%,transparent)}
+.why{margin-top:18px;line-height:1.6;max-width:68ch;color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important}}
+</style></head><body>
+<div class="answer">__ANSWER__</div>
+<div class="ledger" id="ledger"></div>
+<h3>__WHY_TITLE__</h3>
+<div class="split"><div><div id="rows"></div><div class="axis"><span></span><div><span>90 %</span><span>95 %</span><span>100 %</span></div><span></span></div></div>
+<div class="detail" id="detail" aria-live="polite"></div></div>
+<p class="why">__WHY_BODY__</p>
+<script>
+const D=__DATA__;D.ledger.forEach(l=>{l.fmt=l.kind==='pct'?(x=>x.toFixed(2)+' %'):l.kind==='delta'?(x=>(x>=0?'+':'')+x.toFixed(2)):(x=>Math.round(x).toString())});const lo=.90,hi=1.0,pos=v=>Math.max(0,Math.min(1,(v-lo)/(hi-lo)))*100;
+const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+document.getElementById('ledger').innerHTML=D.ledger.map((l,i)=>`<div><div class="v" id="v${i}">${l.fmt(0)}</div><div class="k">${l.k}</div><div class="s">${l.s}</div></div>`).join('');
+document.getElementById('rows').innerHTML=D.rows.map((r,i)=>`<div class="row" data-i="${i}" tabindex="0"><span class="name">${r.name}</span><div class="track"><div class="fill" style="background:${r.color}"></div><div class="ref" style="left:${pos(D.cnn)}%"></div></div><span class="val">${(100*r.acc).toFixed(2)} %</span></div>`).join('');
+function detail(i){const r=D.rows[i],d=100*(r.acc-D.cnn),cls=Math.abs(d)<.005?'zero':d>0?'pos':'neg';
+ document.querySelectorAll('.row').forEach((x,j)=>x.classList.toggle('sel',j===i));
+ document.getElementById('detail').innerHTML=`<b>${r.name}</b><p>${r.desc}</p><span class="delta ${cls}">${d>=0?'+':''}${d.toFixed(2)} ${D.pts}</span>`}
+document.querySelectorAll('.row').forEach(x=>{x.addEventListener('mouseenter',()=>detail(+x.dataset.i));x.addEventListener('focus',()=>detail(+x.dataset.i));x.addEventListener('click',()=>detail(+x.dataset.i))});
+detail(D.rows.findIndex(r=>r.key==='cnn'));
+function run(){D.ledger.forEach((l,i)=>{const el=document.getElementById('v'+i),t0=performance.now(),dur=reduce?1:1200;
+  (function tick(t){const p=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-p,3);el.textContent=l.fmt(l.v*e);if(p<1)requestAnimationFrame(tick)})(t0)});
+ document.querySelectorAll('.fill').forEach((f,i)=>setTimeout(()=>f.style.width=pos(D.rows[i].acc)+'%',reduce?0:120*i))}
+const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){run();io.disconnect()}},{threshold:.2});io.observe(document.body);
+</script></body></html>"""
+
+
+def results_panel(res: dict, pot: dict | None, t: dict, c: dict) -> str:
+    """Réponse, chiffres qui s'animent à l'affichage, et barres des stratégies (survol = explication)."""
+    ref = res["summaries"]["reference"]
+    base, acc = ref["pred_full"]["accuracy"], ref["pred_agent"]["accuracy"]
+    ledger = [(100 * base, "pct"), (100 * acc, "pct"), (100 * (acc - base), "delta"), (ref["corrected"], "int"),
+              (ref["broken"], "int")]
+    order = ["oracle", "cnn", "probe", "zoom", "mean", "best"]
+    rows = []
+    for k in order:
+        if pot and k in pot:
+            color = c["focus"] if k == "cnn" else (c["muted"] if k == "oracle" else c["spruce"])
+            rows.append({"key": k, "name": t["strategies"][k], "acc": pot[k], "color": color,
+                         "desc": t["strategy_desc"][k]})
+    data = {"cnn": pot["cnn"] if pot else base, "rows": rows, "pts": t["points"],
+            "ledger": [{"v": v, "kind": kind, "k": k, "s": s} for (v, kind), (k, s) in zip(ledger, t["ledger"])]}
+    html = RESULTS_HTML.replace("__DATA__", json.dumps(data, ensure_ascii=False))
+    for key, val in {"__SURFACE__": c["surface"], "__LINE__": c["line"], "__INK__": c["ink"], "__MUTED__": c["muted"],
+                     "__FOCUS__": c["focus"], "__SPRUCE__": c["spruce"], "__ANSWER__": t["answer"],
+                     "__WHY_TITLE__": t["why_title"], "__WHY_BODY__": t["why_body"]}.items():
+        html = html.replace(key, val)
+    return html
+
+
+def hero_viewfinder() -> str:
+    """Viseur miniature animé (CSS pur) pour l'en-tête, sur la première photo de glacier des exemples."""
+    from PIL import Image
+
+    paths = sorted(glob.glob("examples/glacier_*.jpg")) or sorted(glob.glob("examples/*.jpg"))
+    if not paths:
+        return ""
+    img = img_tag(Image.open(paths[0]).convert("RGB").resize((260, 260)), fmt="JPEG")
+    return (f"<div class='hero-vf' aria-hidden='true'>{img}<div class='f'><i></i><i></i><i></i><i></i></div>"
+            f"<span class='rec'>REC</span></div>")
+
+
 # ---------------------------------------------------------------------------
 # Interface
 # ---------------------------------------------------------------------------
@@ -624,6 +855,28 @@ h1, h2, h3, .display {{ font-family: 'Bricolage Grotesque', sans-serif !importan
 .reticle i:nth-child(4) {{ bottom:0; right:0; border-width: 0 4px 4px 0; }}
 .reticle b {{ position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; transform: translate(-50%,-50%);
              border-radius: 50%; border: 2px solid var(--focus); }}
+
+/* Viseur miniature de l'en-tête : le cadre cherche en boucle sur une photo du test */
+.hero-vf {{ width: 230px; aspect-ratio: 1; position: relative; border-radius: 6px; overflow: hidden; background: #050909;
+           box-shadow: 0 0 0 10px #050909, 0 24px 40px -22px rgba(0,0,0,.8); }}
+.hero-vf img {{ width: 100%; height: 100%; object-fit: cover; display: block; animation: heroZoom 9s var(--ease, ease-in-out) infinite; }}
+.hero-vf .f {{ position: absolute; box-shadow: 0 0 0 999px rgba(5,9,9,.5); animation: heroScan 9s cubic-bezier(.65,0,.35,1) infinite; }}
+.hero-vf .f i {{ position: absolute; width: 18px; height: 18px; border: 0 solid {c['focus']}; }}
+.hero-vf .f i:nth-child(1) {{ left:0; top:0; border-width: 3px 0 0 3px; }} .hero-vf .f i:nth-child(2) {{ right:0; top:0; border-width: 3px 3px 0 0; }}
+.hero-vf .f i:nth-child(3) {{ left:0; bottom:0; border-width: 0 0 3px 3px; }} .hero-vf .f i:nth-child(4) {{ right:0; bottom:0; border-width: 0 3px 3px 0; }}
+.hero-vf .rec {{ position: absolute; left: 10px; bottom: 8px; font-size: 11px; font-weight: 600; color: #F2C14E; }}
+.hero-vf .rec:before {{ content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #F2C14E;
+                        margin-right: 5px; animation: heroBlink 1s steps(2, start) infinite; }}
+@keyframes heroScan {{
+  0%, 8%   {{ left: 0%;  top: 0%;  width: 100%; height: 100%; }}
+  20%, 28% {{ left: 8%;  top: 8%;  width: 72%;  height: 72%; }}
+  40%, 48% {{ left: 28%; top: 14%; width: 61%;  height: 61%; }}
+  60%, 68% {{ left: 18%; top: 34%; width: 52%;  height: 52%; }}
+  80%, 88% {{ left: 4%;  top: 20%; width: 72%;  height: 72%; }}
+  100%     {{ left: 0%;  top: 0%;  width: 100%; height: 100%; }} }}
+@keyframes heroZoom {{ 0%, 100% {{ transform: scale(1); }} 50% {{ transform: scale(1.06); }} }}
+@keyframes heroBlink {{ to {{ visibility: hidden; }} }}
+@media (prefers-reduced-motion: reduce) {{ .hero-vf img, .hero-vf .f, .hero-vf .rec:before {{ animation: none; }} }}
 
 /* Onglets : texte souligné, pas de pastilles */
 .stTabs [data-baseweb="tab-list"] {{ gap: 26px; border-bottom: 1px solid var(--line); }}
@@ -720,7 +973,7 @@ a, a:visited {{ color: var(--spruce) !important; }}
 footer {{ visibility: hidden; }}
 [data-testid="stHeaderActionElements"], .masthead h1 a {{ display: none !important; }}
 @media (max-width: 900px) {{
-  .masthead {{ grid-template-columns: 1fr; }} .masthead .reticle {{ display: none; }}
+  .masthead {{ grid-template-columns: 1fr; }} .masthead .hero-vf {{ display: none; }}
   .reading {{ border-left: none; padding-left: 0; }}
   .ledger {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }}
 }}
@@ -769,8 +1022,7 @@ def main():
     st.markdown(css(c), unsafe_allow_html=True)
     st.markdown(f"<div class='masthead'><div><div class='mark'><b>RL</b> Vision Lab · REINFORCE</div>"
                 f"<h1>{t['question']}</h1><p>{t['lede']}</p></div>"
-                f"<div class='reticle' aria-hidden='true'><i></i><i></i><i></i><i></i><b></b></div></div>",
-                unsafe_allow_html=True)
+                f"{hero_viewfinder()}</div>", unsafe_allow_html=True)
 
     tabs = st.tabs(t["tabs"])
 
@@ -829,7 +1081,16 @@ def main():
 
             import streamlit.components.v1 as components
 
-            components.html(viewfinder_player(image, traj, grid, t, c), height=800, scrolling=True)
+            @st.cache_data(show_spinner=False, max_entries=64)
+            def scan_regions(key: str, _image):
+                return region_scan(_image, clf, grid)
+
+            import hashlib
+
+            with st.spinner(t["scanning"]):
+                regions = scan_regions(hashlib.md5(image.tobytes()).hexdigest(), image)
+            components.html(viewfinder_player(image, traj, grid, t, c, regions, autoscan=len(traj) == 1),
+                            height=820, scrolling=True)
 
     # -- Comment ça marche ----------------------------------------------------------
     with tabs[1]:
@@ -857,40 +1118,10 @@ def main():
         if not res:
             st.info(t["no_results"])
         else:
-            ref = res["summaries"]["reference"]
-            base, acc = ref["pred_full"]["accuracy"], ref["pred_agent"]["accuracy"]
+            import streamlit.components.v1 as components
+
             st.subheader(t["answer_title"])
-            st.markdown(f"<div class='answer'>{t['answer']}</div>", unsafe_allow_html=True)
-            vals = [f"{base:.2%}", f"{acc:.2%}", f"{100 * (acc - base):+.2f}", f"{ref['corrected']}", f"{ref['broken']}"]
-            st.markdown("<div class='ledger'>" + "".join(
-                f"<div><div class='v'>{v}</div><div class='k'>{k}</div><div class='s'>{s}</div></div>"
-                for v, (k, s) in zip(vals, t["ledger"])) + "</div>", unsafe_allow_html=True)
-
-            pot = parse_potential()
-            if pot:
-                import altair as alt
-
-                st.subheader(t["why_title"])
-                order = ["oracle", "cnn", "probe", "zoom", "mean", "best"]
-                df = pd.DataFrame([{"key": k, "stratégie": t["strategies"][k], "acc": pot[k]} for k in order if k in pot])
-                df["color"] = df["key"].map(lambda k: c["focus"] if k == "cnn" else (c["muted"] if k == "oracle" else c["spruce"]))
-                bars = (alt.Chart(df).mark_bar(height=22, clip=True)
-                        .encode(y=alt.Y("stratégie:N", sort=list(df["stratégie"]), title=None),
-                                x=alt.X("acc:Q", scale=alt.Scale(domain=[0.90, 1.0]), title=t["acc_axis"],
-                                        axis=alt.Axis(format="%")),
-                                color=alt.Color("color:N", scale=None),
-                                tooltip=[alt.Tooltip("stratégie:N"), alt.Tooltip("acc:Q", format=".2%")]))
-                labels = bars.mark_text(align="left", dx=6, color=c["ink"]).encode(text=alt.Text("acc:Q", format=".2%"))
-                rule = alt.Chart(pd.DataFrame({"x": [pot["cnn"]]})).mark_rule(color=c["focus"], strokeDash=[4, 3]).encode(x="x:Q")
-                chart = ((bars + labels + rule).properties(height=250).configure(background="transparent")
-                         .configure_view(stroke=None)
-                         .configure_axis(labelColor=c["ink"], titleColor=c["muted"], gridColor=c["line"],
-                                         domainColor=c["line"], labelFontSize=12, labelLimit=320))
-                g1, g2 = st.columns([1.5, 1], gap="large")
-                with g1:
-                    st.altair_chart(chart, width="stretch")
-                with g2:
-                    st.markdown(f"<p class='prose'>{t['why_body']}</p>", unsafe_allow_html=True)
+            components.html(results_panel(res, parse_potential(), t, c), height=760, scrolling=True)
 
         figs = sorted(glob.glob("docs/figures/*.png"))
         if figs:
