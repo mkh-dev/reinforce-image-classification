@@ -17,7 +17,7 @@ env:                       # M2
   step_frac: 0.05          # pas de déplacement (sujet 7)
   shrink: 0.15
   min_size: 0.5            # taille minimale de la fenêtre (sujet 7)
-  obs_mode: features_probs # image | features | features_probs
+  obs_mode: image          # image (sujet 5.4) | features | features_probs
   include_window: false
   use_cache: true
   loading: memory          # memory | disk | hybrid (sujet 5.1, 5.2)
@@ -25,7 +25,7 @@ env:                       # M2
   hard_conf: 0.9           # "hésite" = confiance max du CNN < 0.9 sur l'image entière (sans le label)
 agent:                     # M3
   kind: reinforce          # random | reinforce
-  arch: mlp                # mlp | cnn (sujet 2.3 et 7)
+  arch: cnn                # cnn sur l'image | mlp sur un vecteur (sujet 2.3 et 7)
   hidden: 256
   lr: 0.0003
   gamma: 0.9
