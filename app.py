@@ -746,13 +746,13 @@ RESULTS_HTML = r"""<!DOCTYPE html><html><head><meta charset="utf-8">
 .v{font:800 32px 'Bricolage Grotesque',sans-serif}.k{font-weight:600;margin-top:2px}.s{color:var(--muted);font-size:13px}
 h3{font:700 24px 'Bricolage Grotesque',sans-serif;margin:34px 0 14px}
 .split{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:34px;align-items:start}
-.row{display:grid;grid-template-columns:230px 1fr 64px;gap:12px;align-items:center;padding:7px 6px;border-radius:4px;cursor:pointer;transition:background .2s}
+.row{display:grid;grid-template-columns:230px 1fr 84px;gap:12px;align-items:center;padding:7px 6px;border-radius:4px;cursor:pointer;transition:background .2s}
 .row:hover,.row.sel{background:color-mix(in srgb,var(--focus) 10%,transparent)}
-.row .name{font-size:14px}.row .val{text-align:right;font-weight:600}
+.row .name{font-size:14px}.row .val{text-align:right;font-weight:600;white-space:nowrap}
 .track{position:relative;height:20px}
 .fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:2px;transition:width 1.1s var(--ease)}
 .ref{position:absolute;top:-6px;bottom:-6px;width:2px;border-left:2px dashed var(--focus);pointer-events:none}
-.axis{display:grid;grid-template-columns:230px 1fr 64px;gap:12px;padding:0 6px;font-size:12px;color:var(--muted)}
+.axis{display:grid;grid-template-columns:230px 1fr 84px;gap:12px;padding:0 6px;font-size:12px;color:var(--muted)}
 .axis div{display:flex;justify-content:space-between}
 .detail{border-left:4px solid var(--focus);padding:6px 0 6px 18px;min-height:150px}
 .detail b{font:700 19px 'Bricolage Grotesque',sans-serif;display:block;margin-bottom:6px}
