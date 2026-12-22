@@ -311,7 +311,10 @@ def render_viewfinder(image: np.ndarray, traj, upto: int, grid: WindowGrid, c: d
 
 def to_data_uri(img, fmt: str = "PNG") -> str:
     buf = io.BytesIO()
-    img.save(buf, format=fmt, quality=90) if fmt == "JPEG" else img.save(buf, format=fmt)
+    if fmt == "JPEG":
+        img.convert("RGB").save(buf, format=fmt, quality=90)
+    else:
+        img.save(buf, format=fmt)
     return f"data:image/{fmt.lower()};base64," + base64.b64encode(buf.getvalue()).decode()
 
 
