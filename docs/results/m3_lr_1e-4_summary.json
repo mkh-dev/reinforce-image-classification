@@ -1,7 +1,7 @@
 {
   "n": 3000,
-  "mean_steps": 1.0,
-  "mean_reward": 0.0,
+  "mean_steps": 6.112,
+  "mean_reward": -0.05679999999999999,
   "corrected": 0,
   "broken": 0,
   "pred_full": {
@@ -16,7 +16,7 @@
     "recall": 0.9409941353770943,
     "f1": 0.9408936646470085
   },
-  "train_time_s": 17.7,
-  "interactions": 9104,
+  "train_time_s": 105.3,
+  "interactions": 12161,
   "converged_at": 400
 }

@@ -1,31 +1,31 @@
 {
   "baseline_accuracy": 0.9396666666666667,
   "cnn_best_val": 0.9445497630331754,
-  "cnn_time_s": 88.10678386688232,
+  "cnn_time_s": 77.717205286026,
   "loading": [
     {
       "mode": "memory",
       "pas": 1030,
-      "temps_s": 10.37,
-      "pas_par_seconde": 99
+      "temps_s": 10.05,
+      "pas_par_seconde": 102
     },
     {
       "mode": "disk",
       "pas": 1034,
-      "temps_s": 11.0,
-      "pas_par_seconde": 94
+      "temps_s": 10.59,
+      "pas_par_seconde": 98
     },
     {
       "mode": "hybrid",
       "pas": 906,
-      "temps_s": 9.54,
+      "temps_s": 9.51,
       "pas_par_seconde": 95
     },
     {
       "mode": "cache",
       "pas": 1083,
       "temps_s": 0.02,
-      "pas_par_seconde": 56818
+      "pas_par_seconde": 58094
     }
   ],
   "analyse_potentiel": "\n=== val : 1000 images, 217 fen\u00eatres par image ===\nCNN seul (image enti\u00e8re)          : 0.9530\nOracle (une fen\u00eatre est correcte)  : 0.9950\nImages rat\u00e9es par le CNN seul      : 47  dont r\u00e9cup\u00e9rables : 42\nFen\u00eatre la plus confiante, toujours : 0.9350\nMoyenne des 217 fen\u00eatres          : 0.9370\n  CNN h\u00e9site (conf < 0.5) :   1.7% des images | acc CNN sur elles 0.647 | zoom confiant 0.9520 | fusion 0.9520\n  CNN h\u00e9site (conf < 0.6) :   4.5% des images | acc CNN sur elles 0.622 | zoom confiant 0.9500 | fusion 0.9500\n  CNN h\u00e9site (conf < 0.7) :   8.5% des images | acc CNN sur elles 0.682 | zoom confiant 0.9430 | fusion 0.9430\n  CNN h\u00e9site (conf < 0.8) :  15.7% des images | acc CNN sur elles 0.771 | zoom confiant 0.9390 | fusion 0.9390\n  CNN h\u00e9site (conf < 0.9) :  29.0% des images | acc CNN sur elles 0.852 | zoom confiant 0.9360 | fusion 0.9360\n  niveau 0 (taille 100%, 1 fen\u00eatres) : oracle 0.9530 | acc moyenne d'une fen\u00eatre 0.9530\n  niveau 1 (taille 85%, 16 fen\u00eatres) : oracle 0.9700 | acc moyenne d'une fen\u00eatre 0.9426\n  niveau 2 (taille 72%, 36 fen\u00eatres) : oracle 0.9800 | acc moyenne d'une fen\u00eatre 0.9290\n  niveau 3 (taille 61%, 64 fen\u00eatres) : oracle 0.9890 | acc moyenne d'une fen\u00eatre 0.9135\n  niveau 4 (taille 52%, 100 fen\u00eatres) : oracle 0.9950 | acc moyenne d'une fen\u00eatre 0.8817\n\n=== test : 3000 images, 217 fen\u00eatres par image ===\nCNN seul (image enti\u00e8re)          : 0.9397\nOracle (une fen\u00eatre est correcte)  : 0.9927\nImages rat\u00e9es par le CNN seul      : 181  dont r\u00e9cup\u00e9rables : 159\nFen\u00eatre la plus confiante, toujours : 0.9240\nMoyenne des 217 fen\u00eatres          : 0.9337\n  CNN h\u00e9site (conf < 0.5) :   2.3% des images | acc CNN sur elles 0.457 | zoom confiant 0.9380 | fusion 0.9380\n  CNN h\u00e9site (conf < 0.6) :   5.6% des images | acc CNN sur elles 0.601 | zoom confiant 0.9347 | fusion 0.9347\n  CNN h\u00e9site (conf < 0.7) :  10.1% des images | acc CNN sur elles 0.661 | zoom confiant 0.9333 | fusion 0.9333\n  CNN h\u00e9site (conf < 0.8) :  16.7% des images | acc CNN sur elles 0.742 | zoom confiant 0.9287 | fusion 0.9287\n  CNN h\u00e9site (conf < 0.9) :  28.9% des images | acc CNN sur elles 0.820 | zoom confiant 0.9250 | fusion 0.9250\n  niveau 0 (taille 100%, 1 fen\u00eatres) : oracle 0.9397 | acc moyenne d'une fen\u00eatre 0.9397\n  niveau 1 (taille 85%, 16 fen\u00eatres) : oracle 0.9690 | acc moyenne d'une fen\u00eatre 0.9356\n  niveau 2 (taille 72%, 36 fen\u00eatres) : oracle 0.9783 | acc moyenne d'une fen\u00eatre 0.9232\n  niveau 3 (taille 61%, 64 fen\u00eatres) : oracle 0.9870 | acc moyenne d'une fen\u00eatre 0.9043\n  niveau 4 (taille 52%, 100 fen\u00eatres) : oracle 0.9907 | acc moyenne d'une fen\u00eatre 0.8721\n\u00e9poque 1 : perte 0.2198\n\u00e9poque 2 : perte 0.1906\n\u00e9poque 3 : perte 0.1719\n\u00e9poque 4 : perte 0.1523\n\n=== val : CNN seul 0.9530 ===\nmarge 0.0 : accuracy 0.9480 (-0.50 points), fen\u00eatre chang\u00e9e sur 96.5 % des images\nmarge 1.0 : accuracy 0.9490 (-0.40 points), fen\u00eatre chang\u00e9e sur 83.0 % des images\nmarge 2.0 : accuracy 0.9490 (-0.40 points), fen\u00eatre chang\u00e9e sur 58.9 % des images\nmarge 3.0 : accuracy 0.9510 (-0.20 points), fen\u00eatre chang\u00e9e sur 31.6 % des images\n\n=== test : CNN seul 0.9397 ===\nmarge 0.0 : accuracy 0.9343 (-0.53 points), fen\u00eatre chang\u00e9e sur 95.5 % des images\nmarge 1.0 : accuracy 0.9357 (-0.40 points), fen\u00eatre chang\u00e9e sur 82.6 % des images\nmarge 2.0 : accuracy 0.9360 (-0.37 points), fen\u00eatre chang\u00e9e sur 57.3 % des images\nmarge 3.0 : accuracy 0.9357 (-0.40 points), fen\u00eatre chang\u00e9e sur 31.6 % des images\n",
@@ -48,8 +48,8 @@
         "recall": 0.9409941353770943,
         "f1": 0.9408936646470085
       },
-      "train_time_s": 16.7,
-      "interactions": 8419,
+      "train_time_s": 90.6,
+      "interactions": 9765,
       "converged_at": 400
     },
     "m2_max_steps_20": {
@@ -70,8 +70,8 @@
         "recall": 0.9409941353770943,
         "f1": 0.9408936646470085
       },
-      "train_time_s": 17.2,
-      "interactions": 8435,
+      "train_time_s": 90.6,
+      "interactions": 9876,
       "converged_at": 400
     },
     "m2_max_steps_5": {
@@ -92,8 +92,8 @@
         "recall": 0.9409941353770943,
         "f1": 0.9408936646470085
       },
-      "train_time_s": 17.2,
-      "interactions": 8545,
+      "train_time_s": 89.1,
+      "interactions": 9439,
       "converged_at": 400
     },
     "m2_min_size_0.7": {
@@ -114,8 +114,8 @@
         "recall": 0.9409941353770943,
         "f1": 0.9408936646470085
       },
-      "train_time_s": 17.3,
-      "interactions": 8506,
+      "train_time_s": 90.9,
+      "interactions": 9727,
       "converged_at": 400
     },
     "m2_no_hard_sampling": {
@@ -136,8 +136,8 @@
         "recall": 0.9409941353770943,
         "f1": 0.9408936646470085
       },
-      "train_time_s": 17.3,
-      "interactions": 8630,
+      "train_time_s": 89.2,
+      "interactions": 9226,
       "converged_at": 400
     },
     "m2_obs_features": {
@@ -158,11 +158,11 @@
         "recall": 0.9409941353770943,
         "f1": 0.9408936646470085
       },
-      "train_time_s": 17.1,
+      "train_time_s": 16.1,
       "interactions": 8698,
       "converged_at": 400
     },
-    "m2_obs_features_window": {
+    "m2_obs_image_window": {
       "n": 3000,
       "mean_steps": 1.0,
       "mean_reward": 0.0,
@@ -180,13 +180,13 @@
         "recall": 0.9409941353770943,
         "f1": 0.9408936646470085
       },
-      "train_time_s": 17.4,
-      "interactions": 8479,
+      "train_time_s": 91.0,
+      "interactions": 9328,
       "converged_at": 400
     },
     "m2_reward_delta_conf": {
       "n": 3000,
-      "mean_steps": 9.982,
+      "mean_steps": 10.0,
       "mean_reward": 0.0,
       "corrected": 0,
       "broken": 0,
@@ -202,8 +202,8 @@
         "recall": 0.9409941353770943,
         "f1": 0.9408936646470085
       },
-      "train_time_s": 98.6,
-      "interactions": 36642,
+      "train_time_s": 242.3,
+      "interactions": 36178,
       "converged_at": 400
     },
     "m2_reward_delta_conf_penalty": {
@@ -224,8 +224,8 @@
         "recall": 0.9409941353770943,
         "f1": 0.9408936646470085
       },
-      "train_time_s": 20.9,
-      "interactions": 10960,
+      "train_time_s": 86.0,
+      "interactions": 9088,
       "converged_at": 400
     },
     "m2_reward_final": {
@@ -246,8 +246,8 @@
         "recall": 0.9409941353770943,
         "f1": 0.9408936646470085
       },
-      "train_time_s": 20.1,
-      "interactions": 10792,
+      "train_time_s": 91.5,
+      "interactions": 10646,
       "converged_at": 400
     },
     "m2_step_0.05": {
@@ -268,8 +268,8 @@
         "recall": 0.9409941353770943,
         "f1": 0.9408936646470085
       },
-      "train_time_s": 17.3,
-      "interactions": 8418,
+      "train_time_s": 89.3,
+      "interactions": 10014,
       "converged_at": 400
     },
     "m2_step_0.20": {
@@ -290,13 +290,13 @@
         "recall": 0.9409941353770943,
         "f1": 0.9408936646470085
       },
-      "train_time_s": 17.2,
-      "interactions": 8443,
+      "train_time_s": 87.5,
+      "interactions": 9590,
       "converged_at": 400
     },
     "m2_step_penalty_0": {
       "n": 3000,
-      "mean_steps": 9.976,
+      "mean_steps": 9.994,
       "mean_reward": 0.0,
       "corrected": 0,
       "broken": 0,
@@ -312,8 +312,8 @@
         "recall": 0.9409941353770943,
         "f1": 0.9408936646470085
       },
-      "train_time_s": 76.3,
-      "interactions": 30502,
+      "train_time_s": 426.5,
+      "interactions": 36083,
       "converged_at": 400
     },
     "m2_termination_B": {
@@ -334,16 +334,16 @@
         "recall": 0.9409941353770943,
         "f1": 0.9408936646470085
       },
-      "train_time_s": 17.0,
-      "interactions": 8271,
+      "train_time_s": 85.0,
+      "interactions": 8782,
       "converged_at": 400
     },
     "m2_termination_C": {
       "n": 3000,
-      "mean_steps": 1.0,
-      "mean_reward": 0.0,
+      "mean_steps": 3.0323333333333333,
+      "mean_reward": -0.03050460000000001,
       "corrected": 0,
-      "broken": 0,
+      "broken": 1,
       "pred_full": {
         "accuracy": 0.9396666666666667,
         "precision": 0.941085473540482,
@@ -351,13 +351,13 @@
         "f1": 0.9408936646470085
       },
       "pred_agent": {
-        "accuracy": 0.9396666666666667,
-        "precision": 0.941085473540482,
-        "recall": 0.9409941353770943,
-        "f1": 0.9408936646470085
+        "accuracy": 0.9393333333333334,
+        "precision": 0.9407955229177943,
+        "recall": 0.9406766750596341,
+        "f1": 0.9405794961795387
       },
-      "train_time_s": 16.7,
-      "interactions": 8252,
+      "train_time_s": 321.5,
+      "interactions": 34952,
       "converged_at": 400
     },
     "m2_zoom_only": {
@@ -378,11 +378,11 @@
         "recall": 0.9409941353770943,
         "f1": 0.9408936646470085
       },
-      "train_time_s": 18.3,
-      "interactions": 8629,
-      "converged_at": 800
+      "train_time_s": 84.1,
+      "interactions": 8334,
+      "converged_at": 400
     },
-    "m3_arch_cnn": {
+    "m3_arch_mlp_features_probs": {
       "n": 3000,
       "mean_steps": 1.0,
       "mean_reward": 0.0,
@@ -400,8 +400,8 @@
         "recall": 0.9409941353770943,
         "f1": 0.9408936646470085
       },
-      "train_time_s": 41.8,
-      "interactions": 4964,
+      "train_time_s": 16.4,
+      "interactions": 8419,
       "converged_at": 400
     },
     "m3_entropy_0.05": {
@@ -422,8 +422,8 @@
         "recall": 0.9409941353770943,
         "f1": 0.9408936646470085
       },
-      "train_time_s": 17.6,
-      "interactions": 8442,
+      "train_time_s": 88.8,
+      "interactions": 9781,
       "converged_at": 400
     },
     "m3_entropy_0": {
@@ -444,8 +444,8 @@
         "recall": 0.9409941353770943,
         "f1": 0.9408936646470085
       },
-      "train_time_s": 17.7,
-      "interactions": 8407,
+      "train_time_s": 88.9,
+      "interactions": 9736,
       "converged_at": 400
     },
     "m3_gamma_0.5": {
@@ -466,8 +466,8 @@
         "recall": 0.9409941353770943,
         "f1": 0.9408936646470085
       },
-      "train_time_s": 17.4,
-      "interactions": 8293,
+      "train_time_s": 91.3,
+      "interactions": 10508,
       "converged_at": 400
     },
     "m3_gamma_0.99": {
@@ -488,8 +488,8 @@
         "recall": 0.9409941353770943,
         "f1": 0.9408936646470085
       },
-      "train_time_s": 17.2,
-      "interactions": 8499,
+      "train_time_s": 88.7,
+      "interactions": 9796,
       "converged_at": 400
     },
     "m3_iter_1000": {
@@ -510,8 +510,8 @@
         "recall": 0.9409941353770943,
         "f1": 0.9408936646470085
       },
-      "train_time_s": 34.4,
-      "interactions": 16421,
+      "train_time_s": 171.8,
+      "interactions": 17765,
       "converged_at": 400
     },
     "m3_iter_250": {
@@ -532,8 +532,8 @@
         "recall": 0.9409941353770943,
         "f1": 0.9408936646470085
       },
-      "train_time_s": 9.0,
-      "interactions": 4418,
+      "train_time_s": 47.6,
+      "interactions": 5765,
       "converged_at": 400
     },
     "m3_lr_1e-3": {
@@ -554,14 +554,14 @@
         "recall": 0.9409941353770943,
         "f1": 0.9408936646470085
       },
-      "train_time_s": 17.0,
-      "interactions": 8153,
+      "train_time_s": 85.8,
+      "interactions": 8975,
       "converged_at": 400
     },
     "m3_lr_1e-4": {
       "n": 3000,
-      "mean_steps": 1.0,
-      "mean_reward": 0.0,
+      "mean_steps": 6.112,
+      "mean_reward": -0.05679999999999999,
       "corrected": 0,
       "broken": 0,
       "pred_full": {
@@ -576,8 +576,8 @@
         "recall": 0.9409941353770943,
         "f1": 0.9408936646470085
       },
-      "train_time_s": 17.7,
-      "interactions": 9104,
+      "train_time_s": 105.3,
+      "interactions": 12161,
       "converged_at": 400
     },
     "m3_no_baseline": {
@@ -598,8 +598,8 @@
         "recall": 0.9409941353770943,
         "f1": 0.9408936646470085
       },
-      "train_time_s": 17.2,
-      "interactions": 8422,
+      "train_time_s": 88.6,
+      "interactions": 9765,
       "converged_at": 400
     },
     "m3_no_normalize": {
@@ -620,8 +620,8 @@
         "recall": 0.9409941353770943,
         "f1": 0.9408936646470085
       },
-      "train_time_s": 36.0,
-      "interactions": 21344,
+      "train_time_s": 137.1,
+      "interactions": 24293,
       "converged_at": 400
     }
   }
