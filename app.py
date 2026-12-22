@@ -1090,7 +1090,7 @@ def main():
             with st.spinner(t["scanning"]):
                 regions = scan_regions(hashlib.md5(image.tobytes()).hexdigest(), image)
             components.html(viewfinder_player(image, traj, grid, t, c, regions, autoscan=len(traj) == 1),
-                            height=820, scrolling=True)
+                            height=1010, scrolling=True)
 
     # -- Comment ça marche ----------------------------------------------------------
     with tabs[1]:
