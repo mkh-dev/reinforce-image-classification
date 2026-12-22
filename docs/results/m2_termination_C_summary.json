@@ -1,9 +1,9 @@
 {
   "n": 3000,
-  "mean_steps": 1.0,
-  "mean_reward": 0.0,
+  "mean_steps": 3.0323333333333333,
+  "mean_reward": -0.03050460000000001,
   "corrected": 0,
-  "broken": 0,
+  "broken": 1,
   "pred_full": {
     "accuracy": 0.9396666666666667,
     "precision": 0.941085473540482,
@@ -11,12 +11,12 @@
     "f1": 0.9408936646470085
   },
   "pred_agent": {
-    "accuracy": 0.9396666666666667,
-    "precision": 0.941085473540482,
-    "recall": 0.9409941353770943,
-    "f1": 0.9408936646470085
+    "accuracy": 0.9393333333333334,
+    "precision": 0.9407955229177943,
+    "recall": 0.9406766750596341,
+    "f1": 0.9405794961795387
   },
-  "train_time_s": 16.7,
-  "interactions": 8252,
+  "train_time_s": 321.5,
+  "interactions": 34952,
   "converged_at": 400
 }

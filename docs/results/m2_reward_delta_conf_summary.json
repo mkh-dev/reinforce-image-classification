@@ -1,6 +1,6 @@
 {
   "n": 3000,
-  "mean_steps": 9.982,
+  "mean_steps": 10.0,
   "mean_reward": 0.0,
   "corrected": 0,
   "broken": 0,
@@ -16,7 +16,7 @@
     "recall": 0.9409941353770943,
     "f1": 0.9408936646470085
   },
-  "train_time_s": 98.6,
-  "interactions": 36642,
+  "train_time_s": 242.3,
+  "interactions": 36178,
   "converged_at": 400
 }

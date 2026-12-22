@@ -16,7 +16,7 @@
     "recall": 0.9409941353770943,
     "f1": 0.9408936646470085
   },
-  "train_time_s": 20.9,
-  "interactions": 10960,
+  "train_time_s": 86.0,
+  "interactions": 9088,
   "converged_at": 400
 }
