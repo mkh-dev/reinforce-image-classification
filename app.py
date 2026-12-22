@@ -51,6 +51,7 @@ T = {
         "final_window": "fenêtre finale", "confidence": "confiance", "step": "Pas", "replay": "Rejouer la trajectoire",
         "what_cnn_sees": "Ce que voit le CNN", "trajectory": "Trajectoire", "probs": "Probabilités du CNN",
         "changed": "L'agent a changé la décision", "same": "Même décision, confiance modifiée",
+        "kept": "L'agent garde l'image entière : même décision que le CNN seul",
         "window": "fenêtre", "of_image": "de l'image",
         "actions": ["haut", "bas", "gauche", "droite", "rétrécir", "valider"],
         "how_title": "Comment l'agent apprend", "pipeline": "Chaîne complète",
@@ -95,6 +96,7 @@ T = {
         "final_window": "final window", "confidence": "confidence", "step": "Step", "replay": "Replay the trajectory",
         "what_cnn_sees": "What the CNN sees", "trajectory": "Trajectory", "probs": "CNN probabilities",
         "changed": "The agent changed the decision", "same": "Same decision, different confidence",
+        "kept": "The agent keeps the full image: same decision as the CNN alone",
         "window": "window", "of_image": "of the image",
         "actions": ["up", "down", "left", "right", "shrink", "select"],
         "how_title": "How the agent learns", "pipeline": "Full pipeline",
@@ -215,6 +217,21 @@ def to_data_uri(img) -> str:
     buf = io.BytesIO()
     img.save(buf, format="PNG")
     return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+
+
+def html_image(img, caption: str | None = None, target=None) -> None:
+    """Affiche une image en HTML (data URI) : rendu immédiat, sans passer par le serveur de médias."""
+    from PIL import Image
+
+    if isinstance(img, str):
+        uri = "data:image/png;base64," + base64.b64encode(open(img, "rb").read()).decode()
+    else:
+        uri = to_data_uri(img if isinstance(img, Image.Image) else Image.fromarray(np.asarray(img, dtype=np.uint8)))
+    cap = f"<div style='text-align:center;font-size:.8rem;opacity:.7;margin-top:4px'>{caption}</div>" if caption else ""
+    import streamlit as st
+
+    (target or st).markdown(f"<img src='{uri}' style='width:100%;border-radius:14px;display:block'>{cap}",
+                            unsafe_allow_html=True)
 
 
 def load_results():
@@ -367,14 +384,14 @@ def main():
 
             left, mid, right = st.columns([1.25, 0.8, 1.1])
             with left:
-                st.image(render_trajectory(image, traj, upto, grid, c), width="stretch")
+                html_image(render_trajectory(image, traj, upto, grid, c))
                 chips = "".join(f"<span class='chip {'on' if k < upto else ''}'>{ACTION_ICONS[s['action']]} "
                                 f"{t['actions'][s['action']]}</span>" for k, s in enumerate(traj) if s["action"] is not None)
                 st.markdown(f"**{t['trajectory']}** &nbsp; {chips}", unsafe_allow_html=True)
             with mid:
                 crop = crop_resize(image, grid.pixel_box(cur["window"], image.shape[1], image.shape[0]))
                 st.markdown(f"**{t['what_cnn_sees']}** · {t['step']} {upto}")
-                st.image(crop, width="stretch")
+                html_image(crop)
                 st.markdown(f"<span class='chip'>{t['window']} {cur['box'][2]:.0%} {t['of_image']}</span>",
                             unsafe_allow_html=True)
             with right:
@@ -386,7 +403,8 @@ def main():
                 b.markdown(f"<div class='card'><div class='label'>{t['cnn_agent']}</div><div class='value'>"
                            f"{CLASS_ICONS[CLASSES[pa]]} {CLASSES[pa]}</div><div class='sub'>{cur['probs'].max():.1%} "
                            f"{t['confidence']}</div></div>", unsafe_allow_html=True)
-                verdict = t["changed"] if pf != int(last.argmax()) else t["same"]
+                verdict = (t["changed"] if pf != int(last.argmax()) else
+                           t["same"] if len(traj) > 1 else t["kept"])
                 st.markdown(f"<div class='verdict'>{verdict}</div>", unsafe_allow_html=True)
                 st.markdown(f"**{t['probs']}** <span class='chip'>▬ {t['full_image']}</span>"
                             f"<span class='chip'>▬ {t['step']} {upto}</span>", unsafe_allow_html=True)
@@ -443,7 +461,7 @@ digraph G {{ rankdir=LR; bgcolor="transparent"; node [shape=box, style="rounded,
             for i in range(0, len(figs), 2):
                 cols = st.columns(2)
                 for col, f in zip(cols, figs[i:i + 2]):
-                    col.image(f, caption=os.path.basename(f)[:-4].replace("_", " "), width="stretch")
+                    html_image(f, caption=os.path.basename(f)[:-4].replace("_", " "), target=col)
 
     # -- Expériences ------------------------------------------------------------------
     with tabs[3]:
