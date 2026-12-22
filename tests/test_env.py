@@ -116,3 +116,23 @@ def test_rewards(data):
     assert env.step(SHRINK)[1] == 0.0
     r = env.step(SELECT)[1]
     assert r in (1.0, -1.0)
+
+
+def test_features_probs_observation_and_gain_reward(data):
+    images, labels, cache = data
+    env = ImageWindowEnv(images, labels, cache=cache, obs_mode="features_probs", reward="gain", seed=0)
+    obs, info = env.reset(options={"index": 0})
+    assert obs.shape == (512 + 6 + 6 + 4 + 1,) and obs.dtype == np.float32
+    np.testing.assert_allclose(obs[512:518], obs[518:524])   # au départ, fenêtre = image entière
+    # valider tout de suite = même décision que le CNN seul -> récompense exactement 0
+    _, r, term, _, info2 = env.step(SELECT)
+    assert term and r == 0.0 and info2["pred"] == info["pred"]
+
+
+def test_hard_sampling_uses_only_uncertain_images(data):
+    images, labels, cache = data
+    conf = cache["probs"][:, 0].astype(np.float32).max(1)
+    thr = float(np.sort(conf)[1]) + 1e-6       # garde les 2 images les moins sûres
+    env = ImageWindowEnv(images, labels, cache=cache, hard_frac=1.0, hard_conf=thr, seed=0)
+    seen = {env.reset()[1]["index"] for _ in range(30)}
+    assert seen <= set(np.flatnonzero(conf < thr).tolist())

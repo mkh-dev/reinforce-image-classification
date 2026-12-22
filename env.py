@@ -45,6 +45,7 @@ N_ACTIONS = 6
 UP, DOWN, LEFT, RIGHT, SHRINK, SELECT = range(N_ACTIONS)
 ACTION_NAMES = ["haut", "bas", "gauche", "droite", "rétrécir", "valider"]
 OBS_SIZE = 224
+OBS_FP_DIM = 512 + 6 + 6 + 4 + 1   # obs_mode="features_probs"
 
 
 # ---------------------------------------------------------------------------
@@ -176,7 +177,15 @@ class ImageWindowEnv(_Base):
         termination  : "A" (pas max seulement), "B" (patience pas sans amélioration de la
                        confiance du CNN), "C" (patience pas depuis la meilleure confiance ;
                        la décision finale utilise alors la meilleure fenêtre)
-        reward       : "delta_conf" | "final" | "delta_conf_penalty"
+        reward       : "delta_conf" | "final" | "delta_conf_penalty" | "gain"
+                       "gain" = gain de confiance − pénalité par pas, puis à la fin +1 si l'agent
+                       corrige une erreur du CNN seul, −1 s'il casse une bonne prédiction, 0 sinon :
+                       valider tout de suite rapporte exactement 0 (on mesure l'apport par rapport au CNN seul)
+        obs_mode     : "image" | "features" | "features_probs"
+                       "features_probs" = features (512) de la fenêtre + probas du CNN sur la fenêtre (6)
+                       + probas du CNN sur l'image entière (6) + position de la fenêtre (4) + pas / max (1)
+        hard_frac, hard_conf : à l'entraînement, proportion d'épisodes tirés parmi les images où le CNN
+                       hésite (confiance max < hard_conf sur l'image entière, sans utiliser le label)
         step_frac, shrink, min_size : pas de déplacement, facteur de zoom, taille minimale
         action_set   : "full" (6 actions) | "zoom_only" (2 actions)
         use_cache    : lire les sorties du CNN dans le cache précalculé (M1) au lieu de l'appeler
@@ -192,7 +201,7 @@ class ImageWindowEnv(_Base):
                  max_steps=10, termination="A", patience=3, reward="delta_conf_penalty",
                  step_penalty=0.01, step_frac=0.10, shrink=0.15, min_size=0.5, action_set="full",
                  obs_mode="features", include_window=False, use_cache=True, loading="memory",
-                 sequential=False, seed=42, n_actions=None, kind=None):
+                 sequential=False, seed=42, hard_frac=0.0, hard_conf=0.9, n_actions=None, kind=None):
         self.images, self.labels, self.clf, self.paths, self.cache = images, labels, classifier, paths, cache
         self.max_steps, self.termination, self.patience = max_steps, termination, patience
         self.reward_kind, self.step_penalty = reward, step_penalty
@@ -205,12 +214,20 @@ class ImageWindowEnv(_Base):
         self.n_images = len(labels)
         self.rng = np.random.default_rng(seed)
         self._cursor = -1
+        self.hard_frac = hard_frac if (self.use_cache and not sequential) else 0.0
+        if self.hard_frac > 0:
+            full_conf = np.asarray(cache["probs"][:, 0]).astype(np.float32).max(1)
+            self.hard_pool = np.flatnonzero(full_conf < hard_conf)
+            if len(self.hard_pool) == 0:
+                self.hard_frac = 0.0
         if loading == "hybrid":
             self._load = functools.lru_cache(maxsize=2048)(self._load_from_disk)
         if spaces is not None:
             self.action_space = spaces.Discrete(self.n_actions)
             if obs_mode == "features":
                 core = spaces.Box(-np.inf, np.inf, (512,), np.float32)
+            elif obs_mode == "features_probs":
+                core = spaces.Box(-np.inf, np.inf, (OBS_FP_DIM,), np.float32)
             else:
                 core = spaces.Box(0, 255, (OBS_SIZE, OBS_SIZE, 3), np.uint8)
             self.observation_space = (spaces.Dict({"obs": core, "window": spaces.Box(0, 1, (4,), np.float32)})
@@ -235,16 +252,22 @@ class ImageWindowEnv(_Base):
         need_image = self.obs_mode == "image"
         if self.use_cache:
             probs = self.cache["probs"][self.idx, w].astype(np.float32)
-            feats = self.cache["features"][self.idx, w].astype(np.float32) if self.obs_mode == "features" else None
+            feats = self.cache["features"][self.idx, w].astype(np.float32) if self.obs_mode != "image" else None
             img = crop_resize(self._img, self.grid.pixel_box(w, self._img.shape[1], self._img.shape[0])) if need_image else None
             return probs, feats, img
         img = crop_resize(self._img, self.grid.pixel_box(w, self._img.shape[1], self._img.shape[0]))
         probs = self.clf.predict_proba(img[None])[0]
-        feats = self.clf.features(img[None])[0] if self.obs_mode == "features" else None
+        feats = self.clf.features(img[None])[0] if self.obs_mode != "image" else None
         return probs, feats, img if need_image else None
 
-    def _observe(self, feats, img):
-        core = feats if self.obs_mode == "features" else img
+    def _observe(self, feats, img, probs=None, w=None):
+        if self.obs_mode == "features_probs":
+            w = self.w if w is None else w
+            probs = self.probs if probs is None else probs
+            core = np.concatenate([feats, probs, self.full_probs, self.grid.coords[w],
+                                   [self.t / self.max_steps]]).astype(np.float32)
+        else:
+            core = feats if self.obs_mode == "features" else img
         if self.include_window:
             return {"obs": core, "window": self.grid.coords[self.w]}
         return core
@@ -259,6 +282,8 @@ class ImageWindowEnv(_Base):
             self.rng = np.random.default_rng(seed)
         if options and "index" in options:
             self.idx = int(options["index"])
+        elif self.hard_frac > 0 and self.rng.random() < self.hard_frac:
+            self.idx = int(self.rng.choice(self.hard_pool))
         elif self.sequential:
             self._cursor = (self._cursor + 1) % self.n_images
             self.idx = self._cursor
@@ -268,7 +293,8 @@ class ImageWindowEnv(_Base):
         self._img = self.image(self.idx) if (not self.use_cache or self.obs_mode == "image") else None
         self.w, self.t = 0, 0
         probs, feats, img = self._window_outputs(self.w)
-        self.probs = probs
+        self.probs, self.full_probs = probs, probs
+        self.full_correct = int(probs.argmax()) == self.label
         self.best_conf, self.best_w, self.since_best, self.no_improve = float(probs.max()), 0, 0, 0
         self.history = [0]
         return self._observe(feats, img), self._info(probs, self.w)
@@ -309,9 +335,14 @@ class ImageWindowEnv(_Base):
             reward = delta
         elif self.reward_kind == "final":
             reward = (1.0 if correct else -1.0) if done else 0.0
+        elif self.reward_kind == "gain":
+            reward = delta - (0.0 if selected else self.step_penalty)
+            if done:
+                reward += float(correct) - float(self.full_correct)
         else:  # delta_conf_penalty
             reward = delta - self.step_penalty + ((1.0 if correct else -1.0) if done else 0.0)
-        return self._observe(feats, img), float(reward), terminated, truncated, self._info(probs, final_w)
+        return (self._observe(feats, img, probs, final_w), float(reward), terminated, truncated,
+                self._info(probs, final_w))
 
     def __len__(self):
         return self.n_images
