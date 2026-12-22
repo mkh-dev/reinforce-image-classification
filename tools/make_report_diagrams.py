@@ -23,29 +23,28 @@ def fig_architecture(path):
     box(ax, 0.1, 2.6, 1.7, 0.9, "Photo Intel", "150 × 150, 6 classes")
     box(ax, 2.5, 2.6, 1.9, 0.9, "Fenêtre", "recadrage → 224 × 224", edge=FOCUS, lw=2.4)
     box(ax, 5.1, 2.6, 2.0, 0.9, "CNN gelé", "ResNet18 fine-tuné")
-    box(ax, 7.8, 2.6, 2.0, 0.9, "Sortie du CNN", "6 probas + 512 features")
+    box(ax, 7.8, 2.6, 2.0, 0.9, "Prédiction", "classe + confiance")
     box(ax, 5.1, 0.5, 2.0, 0.9, "Agent REINFORCE", "politique π(a | s)", fill=FOCUS, edge=FOCUS)
     box(ax, 7.8, 0.5, 2.0, 0.9, "Récompense", "entraînement seulement")
     arrow(ax, (1.8, 3.05), (2.5, 3.05)); arrow(ax, (4.4, 3.05), (5.1, 3.05)); arrow(ax, (7.1, 3.05), (7.8, 3.05))
-    arrow(ax, (8.4, 2.6), (6.6, 1.4), text="état s", tx=(7.75, 2.05))
-    arrow(ax, (8.8, 2.6), (8.8, 1.4), ls="--", text="label (train)", tx=(9.45, 2.0))
+    arrow(ax, (3.9, 2.6), (5.3, 1.4), text="état s = image 224", tx=(5.25, 2.15))
+    arrow(ax, (8.8, 2.6), (8.8, 1.4), ls="--", text="+ label (train)", tx=(9.45, 2.0))
     arrow(ax, (7.8, 0.95), (7.1, 0.95), ls="--", text="r", tx=(7.45, 1.12))
-    arrow(ax, (5.1, 0.95), (3.45, 2.6), color=FOCUS, text="action a (6 possibles)", rad=-0.25, tx=(3.4, 1.3))
+    arrow(ax, (5.1, 0.95), (3.1, 2.6), color=FOCUS, text="action a (6 possibles)", rad=-0.25, tx=(3.0, 1.3))
     ax.text(0.1, 0.15, "Un épisode = une photo. À « valider », le CNN classe la fenêtre choisie : c'est la prédiction finale.",
             fontsize=9, color=MUTED)
     fig.savefig(path, dpi=200, bbox_inches="tight"); plt.close(fig)
 
 def fig_network(path):
-    fig, ax = plt.subplots(figsize=(10, 3.2)); ax.set_xlim(0, 10); ax.set_ylim(0, 3.2); ax.axis("off")
-    parts = [("features", "512", 0.1), ("probas fenêtre", "6", 1.75), ("probas image", "6", 3.4), ("position", "4", 5.05), ("pas", "1", 6.7)]
-    for name, n, x in parts:
-        box(ax, x, 2.2, 1.5, 0.75, name, n)
-        arrow(ax, (x + 0.75, 2.2), (3.6, 1.55))
-    box(ax, 2.6, 0.75, 2.0, 0.75, "Entrée 529", "concaténation")
-    box(ax, 5.3, 0.75, 1.6, 0.75, "Dense 256", "ReLU")
-    box(ax, 7.6, 0.75, 2.2, 0.75, "Dense 6 + softmax", "π(a | s)", fill=FOCUS, edge=FOCUS)
-    arrow(ax, (4.6, 1.12), (5.3, 1.12)); arrow(ax, (6.9, 1.12), (7.6, 1.12))
-    ax.text(7.6, 0.35, "haut · bas · gauche · droite · resserrer · valider", fontsize=8.5, color=MUTED)
+    fig, ax = plt.subplots(figsize=(12.6, 2.4)); ax.set_xlim(0, 12.6); ax.set_ylim(0, 2.4); ax.axis("off")
+    parts = [("État s", "image 224×224×3"), ("Conv 16", "8×8, pas 4, ReLU"), ("Conv 32", "4×4, pas 2, ReLU"),
+             ("Conv 32", "3×3, pas 2, ReLU"), ("Pooling", "4×4 → 512"), ("Dense 256", "ReLU")]
+    x = 0.1
+    for i, (t, sub) in enumerate(parts):
+        box(ax, x, 0.8, 1.55, 0.8, t, sub, edge=FOCUS if i == 0 else LINE)
+        arrow(ax, (x + 1.55, 1.2), (x + 1.75, 1.2)); x += 1.75
+    box(ax, x, 0.8, 1.9, 0.8, "Dense 6", "softmax → π(a | s)", fill=FOCUS, edge=FOCUS)
+    ax.text(x + 1.9, 0.45, "haut · bas · gauche · droite · resserrer · valider", fontsize=8.5, color=MUTED, ha="right")
     fig.savefig(path, dpi=200, bbox_inches="tight"); plt.close(fig)
 
 def fig_loop(path):
