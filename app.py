@@ -718,6 +718,7 @@ code {{ color: var(--ink); background: color-mix(in srgb, var(--line) 50%, trans
 [data-testid="stSlider"] [role="slider"] {{ background: var(--focus) !important; box-shadow: none !important; }}
 a, a:visited {{ color: var(--spruce) !important; }}
 footer {{ visibility: hidden; }}
+[data-testid="stHeaderActionElements"], .masthead h1 a {{ display: none !important; }}
 @media (max-width: 900px) {{
   .masthead {{ grid-template-columns: 1fr; }} .masthead .reticle {{ display: none; }}
   .reading {{ border-left: none; padding-left: 0; }}
@@ -828,7 +829,7 @@ def main():
 
             import streamlit.components.v1 as components
 
-            components.html(viewfinder_player(image, traj, grid, t, c), height=830, scrolling=True)
+            components.html(viewfinder_player(image, traj, grid, t, c), height=800, scrolling=True)
 
     # -- Comment ça marche ----------------------------------------------------------
     with tabs[1]:
