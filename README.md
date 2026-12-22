@@ -2,7 +2,8 @@
 
 A deep reinforcement learning agent that **learns where to look in an image** before a frozen CNN classifies it. A **REINFORCE (policy gradient)** agent moves and shrinks an observation window over the image; the CNN classifies the region the agent selects. The question: does *CNN + agent* beat *CNN alone*?
 
-**Live demo:** [reinforce-image-classification.streamlit.app](https://reinforce-image-classification.streamlit.app)
+**Live demo:** [reinforce-image-classification.streamlit.app](https://reinforce-image-classification.streamlit.app)  
+**Report (FR, PDF):** [`docs/rapport/Rapport_Groupe2_REINFORCE.pdf`](docs/rapport/Rapport_Groupe2_REINFORCE.pdf) — method, architecture diagrams, screenshots, all results
 
 > Academic project — ECE Paris 2026, *Deep Reinforcement Learning to Improve Image Classification Accuracy* (supervised by Dr Nisrine Zougagh). Group 2 implements the REINFORCE agent; other groups implement DQN and SARSA on the same task.
 
@@ -110,7 +111,16 @@ The potential exists (159 of the 181 CNN errors have a correct window), but it c
 
 **Live demo: https://reinforce-image-classification.streamlit.app**
 
-`app.py` (FR / EN, dark / light theme) lets you pick a test image or upload a photo, replay the agent's trajectory step by step, compare *CNN alone* vs *CNN + agent* predictions, and browse the results and learning curves of every experiment. It uses `models/classifier.pt` (ResNet18, float16) and `models/policy.pt` from the notebook.
+`app.py` (FR / EN, dark / light theme) is an interactive companion to the report:
+
+- **Demo** — pick one of 12 test images or upload a photo. An animated viewfinder replays the agent's episode (play / pause, speed, scrub bar, clickable film strip, keyboard shortcuts) and compares *CNN alone* with *CNN + agent*. Switch to a **random agent** to see longer trajectories.
+- **Region map** — scans 64 windows of the image with the CNN, colours each one by its predicted class, and lets you hover or click a cell to inspect it: this shows directly why cropping rarely helps on 150 × 150 scenes.
+- **How it works** — animated MDP loop diagram (state, actions, reward) and the REINFORCE update.
+- **Results** — animated comparison of every window-selection strategy against the CNN alone, plus the 20 figures.
+- **Experiments** — the 27 configurations, filterable, with their learning curves.
+- **Project** — M1–M4 roles and links.
+
+It uses `models/classifier.pt` (ResNet18, float16) and `models/policy.pt` from the notebook.
 
 ```bash
 streamlit run app.py
@@ -128,7 +138,7 @@ streamlit run app.py
 ├── plots.py             # M4 · learning curves, comparisons
 ├── app.py               # Streamlit demo (FR / EN, dark / light)
 ├── models/              # trained classifier (float16) and REINFORCE policy
-├── docs/                # figures, results (CSV / JSON) and training logs exported by the notebook
+├── docs/                # rapport/ (PDF report + diagrams), figures, results (CSV / JSON), training logs
 ├── examples/            # 12 test images for the demo
 ├── configs/             # reference.yaml + 26 one-parameter experiments (tools/make_configs.py)
 ├── notebooks/           # pipeline_complet.ipynb: the whole project end to end on Kaggle (GPU)
@@ -158,7 +168,7 @@ python run.py --config configs/m3_dummy_reinforce.yaml   # full pipeline on a du
 streamlit run app.py                                     # demo
 ```
 
-**Full experiment:** open `notebooks/pipeline_complet.ipynb` on Kaggle, add the dataset *puneet6060/intel-image-classification*, enable GPU and Internet, then *Run All* (≈ 1 h on a T4). It writes every figure, the results and `deliverables.zip` (models, figures, examples for the app).
+**Full experiment:** open `notebooks/pipeline_complet.ipynb` on Kaggle, add the dataset *puneet6060/intel-image-classification*, enable GPU and Internet, then *Save & Run All* (≈ 36 min on a T4). It writes every figure, the results and `deliverables.zip` (models, figures, examples for the app).
 
 ## Tech stack
 
