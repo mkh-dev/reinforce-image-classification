@@ -12,22 +12,24 @@ env:                       # M2
   max_steps: 10            # sujet 5.6 A et 7
   termination: B           # A | B | C (sujet 5.6)
   patience: 3              # pour B et C
-  reward: delta_conf_penalty   # delta_conf | final | delta_conf_penalty
-  step_penalty: 0.01
+  reward: gain             # gain | delta_conf | final | delta_conf_penalty
+  step_penalty: 0.01       # coût d'un déplacement
   step_frac: 0.10          # pas de déplacement (sujet 7)
   shrink: 0.15
   min_size: 0.5            # taille minimale de la fenêtre (sujet 7)
-  obs_mode: features       # image | features
+  obs_mode: features_probs # image | features | features_probs
   include_window: false
   use_cache: true
   loading: memory          # memory | disk | hybrid (sujet 5.1, 5.2)
+  hard_frac: 0.5           # part des épisodes d'entraînement tirés parmi les images où le CNN hésite
+  hard_conf: 0.9           # "hésite" = confiance max du CNN < 0.9 sur l'image entière (sans le label)
 agent:                     # M3
   kind: reinforce          # random | reinforce
   arch: mlp                # mlp | cnn (sujet 2.3 et 7)
   hidden: 256
-  lr: 0.001
+  lr: 0.0003
   gamma: 0.9
-  entropy_coef: 0.01       # stratégie d'exploration (sujet 7)
+  entropy_coef: 0.02       # stratégie d'exploration (sujet 7)
   baseline: moving_average
   normalize_returns: true
   iterations: 500
