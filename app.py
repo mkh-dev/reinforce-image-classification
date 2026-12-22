@@ -155,7 +155,7 @@ T = {
              "pipeline, expériences sur l'agent", "agent.py, run.py, configs/m3_*, tools/"),
             ("M4", "Évaluation et synthèse", "Métriques, matrices de confusion, figures, tableau de synthèse",
              "evaluate.py, plots.py")],
-        "stack": "Outils", "links": "Liens", "code": "Code source sur GitHub", "data": "Jeu de données sur Kaggle",
+        "stack": "Outils", "links": "Liens", "code": "Code source sur GitHub", "report": "Rapport (PDF)", "data": "Jeu de données sur Kaggle",
     },
     "en": {
         "question": "Can an agent learn where to look?",
@@ -265,7 +265,7 @@ T = {
              "agent experiments", "agent.py, run.py, configs/m3_*, tools/"),
             ("M4", "Evaluation and synthesis", "Metrics, confusion matrices, figures, summary table",
              "evaluate.py, plots.py")],
-        "stack": "Tools", "links": "Links", "code": "Source code on GitHub", "data": "Dataset on Kaggle",
+        "stack": "Tools", "links": "Links", "code": "Source code on GitHub", "report": "Report (PDF, French)", "data": "Dataset on Kaggle",
     },
 }
 
@@ -471,7 +471,7 @@ PLAYER_HTML = r"""<!DOCTYPE html><html><head><meta charset="utf-8">
 @keyframes fade{from{opacity:0}}
 .heat{position:absolute;inset:0;pointer-events:none}
 .heat div{position:absolute;opacity:0;transition:opacity .35s;mix-blend-mode:normal}
-.heat div.on{opacity:1}
+.heat div.on{opacity:.9}
 .hud{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:#CFDAD7;padding:10px 2px 0}
 .hud .rec{color:#F2C14E;font-weight:600}.hud .rec:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#F2C14E;margin-right:6px;vertical-align:1px}
 .busy .hud .rec:before{animation:blink 1s steps(2,start) infinite}@keyframes blink{to{visibility:hidden}}
@@ -603,7 +603,7 @@ $('scrub').oninput=e=>{stop();show(+e.target.value)};
 const G=Math.round(Math.sqrt(M.length));
 $('map').style.gridTemplateColumns=`repeat(${G},1fr)`;
 $('map').innerHTML=M.map((m,i)=>`<button data-i="${i}" aria-label="${D.classes[argmax(m.probs)]} ${Math.round(100*Math.max(...m.probs))} %" style="background:${D.colors[D.classes[argmax(m.probs)]]}"></button>`).join('');
-$('heat').innerHTML=M.map(m=>{const c=D.colors[D.classes[argmax(m.probs)]],cx=m.box[0]+m.box[2]/2,cy=m.box[1]+m.box[3]/2,w=0.04;return `<div style="left:${pct(cx-w/2)};top:${pct(cy-w/2)};width:${pct(w)};height:${pct(w)};background:${c};border-radius:50%;box-shadow:0 0 0 2px rgba(0,0,0,.35)"></div>`}).join('');
+$('heat').innerHTML=M.map(m=>{const c=D.colors[D.classes[argmax(m.probs)]],cx=m.box[0]+m.box[2]/2,cy=m.box[1]+m.box[3]/2,w=0.022;return `<div style="left:${pct(cx-w/2)};top:${pct(cy-w/2)};width:${pct(w)};height:${pct(w)};background:${c};border-radius:50%;box-shadow:0 0 0 1.5px rgba(0,0,0,.45)"></div>`}).join('');
 function counts(n){const c={};M.slice(0,n).forEach(m=>{const k=D.classes[argmax(m.probs)];c[k]=(c[k]||0)+1});return c}
 function mix(n){const c=counts(n),tot=Math.max(1,n);$('mix').innerHTML=D.classes.map(k=>`<span style="width:${100*(c[k]||0)/tot}%;background:${D.colors[k]}"></span>`).join('');
  $('mixlegend').innerHTML=D.classes.filter(k=>c[k]).sort((a,b)=>c[b]-c[a]).map(k=>`<span><i style="background:${D.colors[k]}"></i>${k} ${c[k]}</span>`).join('');
@@ -815,7 +815,7 @@ def results_panel(res: dict, pot: dict | None, t: dict, c: dict) -> str:
     base, acc = ref["pred_full"]["accuracy"], ref["pred_agent"]["accuracy"]
     ledger = [(100 * base, "pct"), (100 * acc, "pct"), (100 * (acc - base), "delta"), (ref["corrected"], "int"),
               (ref["broken"], "int")]
-    order = ["oracle", "cnn", "probe", "zoom", "mean", "best"]
+    order = ["oracle", "cnn", "zoom", "probe", "mean", "best"]
     rows = []
     for k in order:
         if pot and k in pot:
@@ -1228,7 +1228,8 @@ def main():
                          "Matplotlib", "Altair", "Streamlit", "Kaggle (GPU T4)"]) + "</div>", unsafe_allow_html=True)
         with b:
             st.subheader(t["links"])
-            st.markdown(f"- [{t['code']}]({REPO_URL})\n- [{t['data']}]({DATASET_URL})")
+            st.markdown(f"- [{t['code']}]({REPO_URL})\n- [{t['report']}]({REPO_URL}/blob/main/docs/rapport/Rapport_Groupe2_REINFORCE.pdf)"
+                        f"\n- [{t['data']}]({DATASET_URL})")
 
 
 if __name__ == "__main__":
