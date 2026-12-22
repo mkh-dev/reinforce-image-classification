@@ -646,7 +646,7 @@ digraph G {{ rankdir=LR; bgcolor="transparent"; pad=0.2; nodesep=0.35;
   cnn [label="{g[2]}"]; probs [label="{g[3]}"];
   agent [label="{g[4]}", fillcolor="{c['focus']}", fontcolor="{c['focus_ink']}", color="{c['focus']}"];
   rew [label="{g[5]}"];
-  img -> win -> cnn -> probs -> agent [label="{g[6]}"]; probs -> rew; rew -> agent [style=dashed];
+  img -> win; win -> cnn; cnn -> probs; probs -> agent [label="{g[6]}"]; probs -> rew; rew -> agent [style=dashed];
   agent -> win [label="action", color="{c['focus']}", fontcolor="{c['focus']}"]; }}""")
         a, b = st.columns([1.1, 1], gap="large")
         with a:
