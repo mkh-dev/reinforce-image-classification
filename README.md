@@ -2,6 +2,8 @@
 
 A deep reinforcement learning agent that **learns where to look in an image** before a frozen CNN classifies it. A **REINFORCE (policy gradient)** agent moves and shrinks an observation window over the image; the CNN classifies the region the agent selects. The question: does *CNN + agent* beat *CNN alone*?
 
+**Live demo:** [reinforce-image-classification.streamlit.app](https://reinforce-image-classification.streamlit.app)
+
 > Academic project — ECE Paris 2026, *Deep Reinforcement Learning to Improve Image Classification Accuracy* (supervised by Dr Nisrine Zougagh). Group 2 implements the REINFORCE agent; other groups implement DQN and SARSA on the same task.
 
 **Short answer (3,000 test images):** the fine-tuned ResNet18 alone reaches **93.97 %**. The REINFORCE agent learns, in every configuration tested, that the best policy is to **keep the full image**: it matches the CNN and never degrades it. A dedicated analysis shows why: on 150 × 150 Intel images a crop adds no detail, and nothing in the CNN's outputs tells *when* a crop would help — even a supervised model trained with the labels cannot beat the CNN alone (see [Analysis](#why-the-agent-keeps-the-full-image)).
@@ -105,6 +107,8 @@ Measured directly from the cache of CNN outputs (`tools/analyze_cache.py`, `tool
 The potential exists (159 of the 181 CNN errors have a correct window), but it cannot be exploited from what the agent observes: confidence-based rules lose accuracy, and even a supervised model — which receives far more information than a reward signal — does not beat the CNN alone. The Intel images are only 150 × 150: a crop adds no resolution, it only removes context. Given this observation, *select immediately* is the optimal policy, and REINFORCE finds it reliably. A gain would require a setting where regions bring new information (high-resolution images with a low-resolution global view, or a weaker classifier).
 
 ## Streamlit demo
+
+**Live demo: https://reinforce-image-classification.streamlit.app**
 
 `app.py` (FR / EN, dark / light theme) lets you pick a test image or upload a photo, replay the agent's trajectory step by step, compare *CNN alone* vs *CNN + agent* predictions, and browse the results and learning curves of every experiment. It uses `models/classifier.pt` (ResNet18, float16) and `models/policy.pt` from the notebook.
 
