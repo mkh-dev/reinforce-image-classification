@@ -1,0 +1,22 @@
+{
+  "n": 3000,
+  "mean_steps": 1.0,
+  "mean_reward": 0.0,
+  "corrected": 0,
+  "broken": 0,
+  "pred_full": {
+    "accuracy": 0.9396666666666667,
+    "precision": 0.941085473540482,
+    "recall": 0.9409941353770943,
+    "f1": 0.9408936646470085
+  },
+  "pred_agent": {
+    "accuracy": 0.9396666666666667,
+    "precision": 0.941085473540482,
+    "recall": 0.9409941353770943,
+    "f1": 0.9408936646470085
+  },
+  "train_time_s": 17.6,
+  "interactions": 8442,
+  "converged_at": 400
+}

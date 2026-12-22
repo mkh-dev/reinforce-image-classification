@@ -1,0 +1,50 @@
+
+=== val : 1000 images, 217 fenêtres par image ===
+CNN seul (image entière)          : 0.9530
+Oracle (une fenêtre est correcte)  : 0.9950
+Images ratées par le CNN seul      : 47  dont récupérables : 42
+Fenêtre la plus confiante, toujours : 0.9350
+Moyenne des 217 fenêtres          : 0.9370
+  CNN hésite (conf < 0.5) :   1.7% des images | acc CNN sur elles 0.647 | zoom confiant 0.9520 | fusion 0.9520
+  CNN hésite (conf < 0.6) :   4.5% des images | acc CNN sur elles 0.622 | zoom confiant 0.9500 | fusion 0.9500
+  CNN hésite (conf < 0.7) :   8.5% des images | acc CNN sur elles 0.682 | zoom confiant 0.9430 | fusion 0.9430
+  CNN hésite (conf < 0.8) :  15.7% des images | acc CNN sur elles 0.771 | zoom confiant 0.9390 | fusion 0.9390
+  CNN hésite (conf < 0.9) :  29.0% des images | acc CNN sur elles 0.852 | zoom confiant 0.9360 | fusion 0.9360
+  niveau 0 (taille 100%, 1 fenêtres) : oracle 0.9530 | acc moyenne d'une fenêtre 0.9530
+  niveau 1 (taille 85%, 16 fenêtres) : oracle 0.9700 | acc moyenne d'une fenêtre 0.9426
+  niveau 2 (taille 72%, 36 fenêtres) : oracle 0.9800 | acc moyenne d'une fenêtre 0.9290
+  niveau 3 (taille 61%, 64 fenêtres) : oracle 0.9890 | acc moyenne d'une fenêtre 0.9135
+  niveau 4 (taille 52%, 100 fenêtres) : oracle 0.9950 | acc moyenne d'une fenêtre 0.8817
+
+=== test : 3000 images, 217 fenêtres par image ===
+CNN seul (image entière)          : 0.9397
+Oracle (une fenêtre est correcte)  : 0.9927
+Images ratées par le CNN seul      : 181  dont récupérables : 159
+Fenêtre la plus confiante, toujours : 0.9240
+Moyenne des 217 fenêtres          : 0.9337
+  CNN hésite (conf < 0.5) :   2.3% des images | acc CNN sur elles 0.457 | zoom confiant 0.9380 | fusion 0.9380
+  CNN hésite (conf < 0.6) :   5.6% des images | acc CNN sur elles 0.601 | zoom confiant 0.9347 | fusion 0.9347
+  CNN hésite (conf < 0.7) :  10.1% des images | acc CNN sur elles 0.661 | zoom confiant 0.9333 | fusion 0.9333
+  CNN hésite (conf < 0.8) :  16.7% des images | acc CNN sur elles 0.742 | zoom confiant 0.9287 | fusion 0.9287
+  CNN hésite (conf < 0.9) :  28.9% des images | acc CNN sur elles 0.820 | zoom confiant 0.9250 | fusion 0.9250
+  niveau 0 (taille 100%, 1 fenêtres) : oracle 0.9397 | acc moyenne d'une fenêtre 0.9397
+  niveau 1 (taille 85%, 16 fenêtres) : oracle 0.9690 | acc moyenne d'une fenêtre 0.9356
+  niveau 2 (taille 72%, 36 fenêtres) : oracle 0.9783 | acc moyenne d'une fenêtre 0.9232
+  niveau 3 (taille 61%, 64 fenêtres) : oracle 0.9870 | acc moyenne d'une fenêtre 0.9043
+  niveau 4 (taille 52%, 100 fenêtres) : oracle 0.9907 | acc moyenne d'une fenêtre 0.8721
+époque 1 : perte 0.2198
+époque 2 : perte 0.1906
+époque 3 : perte 0.1719
+époque 4 : perte 0.1523
+
+=== val : CNN seul 0.9530 ===
+marge 0.0 : accuracy 0.9480 (-0.50 points), fenêtre changée sur 96.5 % des images
+marge 1.0 : accuracy 0.9490 (-0.40 points), fenêtre changée sur 83.0 % des images
+marge 2.0 : accuracy 0.9490 (-0.40 points), fenêtre changée sur 58.9 % des images
+marge 3.0 : accuracy 0.9510 (-0.20 points), fenêtre changée sur 31.6 % des images
+
+=== test : CNN seul 0.9397 ===
+marge 0.0 : accuracy 0.9343 (-0.53 points), fenêtre changée sur 95.5 % des images
+marge 1.0 : accuracy 0.9357 (-0.40 points), fenêtre changée sur 82.6 % des images
+marge 2.0 : accuracy 0.9360 (-0.37 points), fenêtre changée sur 57.3 % des images
+marge 3.0 : accuracy 0.9357 (-0.40 points), fenêtre changée sur 31.6 % des images
