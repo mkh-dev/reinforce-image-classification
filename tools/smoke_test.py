@@ -34,7 +34,7 @@ AD = {s: {"images": D[s]["images"], "labels": D[s]["labels"], "cache": C[s]} for
 
 from run import run  # noqa: E402
 
-for name in ["reference", "m3_arch_cnn", "m3_window_input", "m2_zoom_only", "m2_termination_C", "m2_reward_final"]:
+for name in ["reference", "m3_arch_mlp_features_probs", "m2_obs_image_window", "m2_zoom_only", "m2_termination_C", "m2_reward_final"]:
     cfg = yaml.safe_load(open(f"configs/{name}.yaml"))
     cfg["name"] = "smoke_" + name
     cfg["agent"].update(iterations=4, batch_episodes=4, val_every=2, val_episodes=20)
@@ -64,7 +64,7 @@ from plots import learning_curves  # noqa: E402
 plot_confusions("results/smoke_reference_test.csv", "/tmp/smoke_conf.png")
 plot_steps_vs_accuracy("results/smoke_reference_test.csv", "/tmp/smoke_steps.png")
 plot_examples("results/smoke_reference_test.csv", AD["test"]["images"], "/tmp/smoke_ex.png")
-learning_curves(["logs/smoke_reference_train.csv", "logs/smoke_m3_arch_cnn_train.csv"], "/tmp/smoke_lc.png")
+learning_curves(["logs/smoke_reference_train.csv", "logs/smoke_m3_arch_mlp_features_probs_train.csv"], "/tmp/smoke_lc.png")
 
 for f in glob.glob("logs/smoke_*") + glob.glob("results/smoke_*"):
     os.remove(f)

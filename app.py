@@ -84,24 +84,23 @@ T = {
         "graph": ["Photo Intel\\n150 × 150", "Cadre\\nrecadré, 224 × 224", "CNN gelé\\nResNet18",
                   "6 probabilités\\n+ 512 features", "Agent REINFORCE\\nπ(a | s)", "Récompense\\n(entraînement)", "état"],
         "loop_hint": "Survole ou clique un bloc pour le détail. Le point jaune suit un pas d'épisode.",
-        "loop_action": "action",
+        "loop_action": "action", "loop_state": "état",
         "loop_nodes": {
             "photo": {"label": ("Photo Intel", "150 × 150"), "body": "Une image du jeu de test, jamais vue pendant l'entraînement. Le label n'est jamais montré à l'agent."},
-            "frame": {"label": ("Cadre", "recadré en 224 × 224"), "body": "La zone que l'agent regarde. Il part de l'image entière ; chaque action la déplace de 10 % ou la resserre de 15 %."},
-            "cnn": {"label": ("CNN gelé", "ResNet18 fine-tuné"), "body": "Classe le cadre en 6 classes. Ses probabilités et ses 512 features forment l'état de l'agent. Il n'apprend plus."},
-            "agent": {"label": ("Agent REINFORCE", "π(a | s)"), "body": "Un petit réseau (529 → 256 → 6) qui choisit la prochaine action : bouger, resserrer ou valider. Il apprend par gradient de politique."},
+            "frame": {"label": ("Cadre", "recadré en 224 × 224"), "body": "La zone que l'agent regarde, et son état : l'image du cadre en 224 × 224, sans autre information (sujet 5.4). Il part de l'image entière ; chaque action la déplace de 10 % ou la resserre de 15 %."},
+            "cnn": {"label": ("CNN gelé", "ResNet18 fine-tuné"), "body": "Classe le cadre en 6 classes. Ses probabilités servent à calculer la récompense et donnent la prédiction finale quand l'agent valide. Il n'apprend plus."},
+            "agent": {"label": ("Agent REINFORCE", "π(a | s)"), "body": "Un petit CNN qui regarde l'image du cadre (224 × 224) et choisit la prochaine action : bouger, resserrer ou valider. Il apprend par gradient de politique."},
             "frame_back": {"label": ("", ""), "body": ""},
             "reward": {"label": ("Récompense", "entraînement seulement"), "body": "+1 si l'agent corrige une erreur du CNN, −1 s'il en crée une, 0 sinon, plus le gain de confiance moins 0,01 par déplacement."}},
         "pipeline": "La boucle", "mdp": "Le problème posé comme un MDP",
         "mdp_rows": [
             ("Épisode", "une photo ; le cadre part de l'image entière"),
-            ("État", "features (512) et probabilités du CNN pour le cadre, probabilités sur l'image entière, "
-                     "position du cadre, pas écoulés"),
+            ("État", "l'image du cadre redimensionnée en 224 × 224 × 3, sans autre information (sujet 5.4)"),
             ("Actions", "haut, bas, gauche, droite (10 % du cadre), resserrer (−15 %), valider"),
             ("Récompense", "gain de confiance − 0,01 par déplacement, puis +1 si l'agent corrige le CNN, "
                            "−1 s'il le trompe, 0 sinon"),
             ("Fin", "valider, ou 10 pas (critères d'arrêt A, B et C testés)"),
-            ("Politique", "MLP 529 → 256 → 6 + softmax, entraînée par REINFORCE")],
+            ("Politique", "petit CNN (3 convolutions) → 256 → 6 + softmax, entraîné par REINFORCE")],
         "reinforce": "REINFORCE en deux lignes",
         "reinforce_txt": "On joue des épisodes complets avec la politique actuelle, puis on rend plus probables les "
                          "actions suivies d'un bon retour. Une baseline (moyenne mobile) et la normalisation des retours "
@@ -110,8 +109,9 @@ T = {
         "why_txt": "Les cadres possibles sont posés sur une grille : 217 par image. Le CNN les calcule tous une fois sur "
                    "GPU ; un pas d'environnement devient une lecture de tableau, environ 570 fois plus rapide.",
         "answer_title": "La réponse, sur les 3 000 photos du test",
-        "answer": "Non, pas sur ces images. Dans les 27 configurations, l'agent apprend à valider l'image entière : "
-                  "il ne corrige aucune erreur du CNN et n'en ajoute aucune.",
+        "answer": "Non, pas sur ces images. L'agent, qui ne voit que l'image du cadre, apprend à valider l'image "
+                  "entière : il ne corrige aucune erreur du CNN et n'en ajoute aucune. Seul le critère C change "
+                  "une prédiction, en mal.",
         "ledger": [("CNN seul", "accuracy sur l'image entière"), ("CNN + agent", "configuration de référence"),
                    ("Écart", "en points"), ("Erreurs corrigées", "sur 3 000"), ("Erreurs ajoutées", "sur 3 000")],
         "why_title": "Pourquoi l'agent garde l'image entière",
@@ -195,24 +195,23 @@ T = {
         "graph": ["Intel photo\\n150 × 150", "Frame\\ncropped, 224 × 224", "Frozen CNN\\nResNet18",
                   "6 probabilities\\n+ 512 features", "REINFORCE agent\\nπ(a | s)", "Reward\\n(training only)", "state"],
         "loop_hint": "Hover or click a block for details. The yellow dot follows one episode step.",
-        "loop_action": "action",
+        "loop_action": "action", "loop_state": "state",
         "loop_nodes": {
             "photo": {"label": ("Intel photo", "150 × 150"), "body": "A test image never seen in training. The label is never shown to the agent."},
-            "frame": {"label": ("Frame", "cropped to 224 × 224"), "body": "The area the agent looks at. It starts as the whole image; each action moves it by 10% or tightens it by 15%."},
-            "cnn": {"label": ("Frozen CNN", "fine-tuned ResNet18"), "body": "Classifies the frame into 6 classes. Its probabilities and 512 features form the agent's state. It no longer learns."},
-            "agent": {"label": ("REINFORCE agent", "π(a | s)"), "body": "A small network (529 → 256 → 6) that picks the next action: move, tighten or select. It learns by policy gradient."},
+            "frame": {"label": ("Frame", "cropped to 224 × 224"), "body": "The area the agent looks at, and its state: the frame image at 224 × 224, nothing else (brief 5.4). It starts as the whole image; each action moves it by 10% or tightens it by 15%."},
+            "cnn": {"label": ("Frozen CNN", "fine-tuned ResNet18"), "body": "Classifies the frame into 6 classes. Its probabilities give the reward and, when the agent selects, the final prediction. It no longer learns."},
+            "agent": {"label": ("REINFORCE agent", "π(a | s)"), "body": "A small CNN that looks at the frame image (224 × 224) and picks the next action: move, tighten or select. It learns by policy gradient."},
             "frame_back": {"label": ("", ""), "body": ""},
             "reward": {"label": ("Reward", "training only"), "body": "+1 if the agent fixes a CNN error, −1 if it creates one, 0 otherwise, plus the confidence gain minus 0.01 per move."}},
         "pipeline": "The loop", "mdp": "The problem as an MDP",
         "mdp_rows": [
             ("Episode", "one photo; the frame starts on the whole image"),
-            ("State", "CNN features (512) and probabilities for the frame, probabilities on the full image, frame "
-                      "position, elapsed steps"),
+            ("State", "the frame image resized to 224 × 224 × 3, nothing else (project brief 5.4)"),
             ("Actions", "up, down, left, right (10% of the frame), tighten (−15%), select"),
             ("Reward", "confidence gain − 0.01 per move, then +1 if the agent fixes the CNN, −1 if it misleads it, "
                        "0 otherwise"),
             ("End", "select, or 10 steps (termination criteria A, B and C tested)"),
-            ("Policy", "MLP 529 → 256 → 6 + softmax, trained with REINFORCE")],
+            ("Policy", "small CNN (3 convolutions) → 256 → 6 + softmax, trained with REINFORCE")],
         "reinforce": "REINFORCE in two lines",
         "reinforce_txt": "Whole episodes are played with the current policy, then actions followed by a good return "
                          "become more likely. A moving-average baseline and return normalisation reduce variance; an "
@@ -221,8 +220,9 @@ T = {
         "why_txt": "Possible frames sit on a grid: 217 per image. The CNN computes them all once on GPU, so an "
                    "environment step becomes a table lookup, about 570 times faster.",
         "answer_title": "The answer, on the 3,000 test photos",
-        "answer": "No, not on these images. In all 27 configurations the agent learns to select the full image: it "
-                  "fixes none of the CNN's errors and adds none.",
+        "answer": "No, not on these images. The agent, which only sees the frame image, learns to select the full "
+                  "image: it fixes none of the CNN's errors and adds none. Only criterion C changes a prediction, "
+                  "for the worse.",
         "ledger": [("CNN alone", "accuracy on the full image"), ("CNN + agent", "reference configuration"),
                    ("Difference", "in points"), ("Errors fixed", "out of 3,000"), ("Errors added", "out of 3,000")],
         "why_title": "Why the agent keeps the full image",
@@ -717,14 +717,15 @@ svg{width:100%;height:auto;display:block;overflow:visible}
  <marker id="arf" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="__FOCUS__"/></marker></defs>
  <path class="edge" d="M140,70 L216,70" marker-end="url(#ar)"/>
  <path class="edge" d="M380,70 L456,70" marker-end="url(#ar)"/>
- <path class="edge" d="M560,100 L560,176" marker-end="url(#ar)"/>
+ <path class="edge" d="M360,100 C380,150 430,186 476,194" marker-end="url(#ar)"/>
  <path class="edge dash" d="M660,85 L700,85 L700,293 L614,293" marker-end="url(#ar)"/>
  <path class="edge dash" d="M560,268 L560,244" marker-end="url(#ar)"/>
- <path class="edge act" d="M480,210 C380,210 300,170 300,104" marker-end="url(#arf)"/>
- <path id="loop" d="M75,70 L300,70 L560,70 L560,210 C380,210 300,170 300,100" fill="none" stroke="none"/>
+ <path class="edge act" d="M480,226 C370,236 285,185 292,104" marker-end="url(#arf)"/>
+ <path id="loop" d="M75,70 L300,70 L360,100 C380,150 430,186 476,194 L480,226 C370,236 285,185 292,104" fill="none" stroke="none"/>
  <circle class="pulse" r="6"><animateMotion dur="5s" repeatCount="indefinite"><mpath href="#loop"/></animateMotion></circle>
  __NODES__
- <text x="372" y="168" fill="__FOCUS__" font-size="12" font-weight="600" text-anchor="middle" font-family="Public Sans">__ACTION__</text>
+ <text x="318" y="236" fill="__FOCUS__" font-size="12" font-weight="600" text-anchor="middle" font-family="Public Sans">__ACTION__</text>
+ <text x="440" y="150" fill="__MUTED__" font-size="12" font-weight="600" text-anchor="middle" font-family="Public Sans">__STATE__</text>
 </svg>
 <div class="panel" id="panel" aria-live="polite"></div></div>
 <script>
@@ -756,7 +757,7 @@ def loop_diagram(t: dict, c: dict) -> str:
     html = LOOP_HTML
     for key, val in {"__SURFACE__": c["surface"], "__LINE__": c["line"], "__INK__": c["ink"], "__MUTED__": c["muted"],
                      "__FOCUS__": c["focus"], "__FOCUSINK__": c["focus_ink"], "__TITLE__": t["pipeline"],
-                     "__ACTION__": t["loop_action"], "__NODES__": "".join(svg)}.items():
+                     "__ACTION__": t["loop_action"], "__STATE__": t["loop_state"], "__NODES__": "".join(svg)}.items():
         html = html.replace(key, val)
     return html.replace("__DATA__", json.dumps(data, ensure_ascii=False))
 

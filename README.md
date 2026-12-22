@@ -7,14 +7,14 @@ A deep reinforcement learning agent that **learns where to look in an image** be
 
 > Academic project — ECE Paris 2026, *Deep Reinforcement Learning to Improve Image Classification Accuracy* (supervised by Dr Nisrine Zougagh). Group 2 implements the REINFORCE agent; other groups implement DQN and SARSA on the same task.
 
-**Short answer (3,000 test images):** the fine-tuned ResNet18 alone reaches **93.97 %**. The REINFORCE agent learns, in every configuration tested, that the best policy is to **keep the full image**: it matches the CNN and never degrades it. A dedicated analysis shows why: on 150 × 150 Intel images a crop adds no detail, and nothing in the CNN's outputs tells *when* a crop would help — even a supervised model trained with the labels cannot beat the CNN alone (see [Analysis](#why-the-agent-keeps-the-full-image)).
+**Short answer (3,000 test images):** the fine-tuned ResNet18 alone reaches **93.97 %**. The REINFORCE agent — whose state is the 224 × 224 window image, as the brief asks — learns that the best policy is to **keep the full image**: it matches the CNN exactly (0 images fixed, 0 broken), and 25 of the 26 variants do the same. A dedicated analysis shows why: on 150 × 150 Intel images a crop adds no detail, and nothing in the CNN's outputs tells *when* a crop would help — even a supervised model trained with the labels cannot beat the CNN alone (see [Analysis](#why-the-agent-keeps-the-full-image)).
 
 ```mermaid
 flowchart LR
     I["Intel image (150x150)"] --> W["Observation window<br/>crop + resize 224x224"]
     W --> C["Frozen CNN<br/>ResNet18 fine-tuned"]
-    C --> P["Class probabilities<br/>+ 512 features"]
-    P -- "state s" --> A["REINFORCE agent<br/>policy pi(a|s)"]
+    W -- "state s = window image 224x224x3" --> A["REINFORCE agent<br/>CNN policy pi(a|s)"]
+    C --> P["Class probabilities"]
     P --> R["Reward<br/>gain vs CNN alone"]
     R -- "reward r (training only)" --> A
     A -- "action: up / down / left / right / shrink / select" --> W
@@ -27,10 +27,10 @@ flowchart LR
 | **Dataset** | [Intel Image Classification](https://www.kaggle.com/datasets/puneet6060/intel-image-classification) — 6 classes (buildings, forest, glacier, mountain, sea, street). `seg_train` split into **train 65 %** (CNN), **rl 20 %** (agent, images the CNN never saw), **val 15 %**; `seg_test` (3,000 images) used once for the final evaluation |
 | **Classifier** | ResNet18 pre-trained on ImageNet, fine-tuned 4 epochs (AdamW, cosine schedule, mixed precision, random crops 35–100 % so that it can classify regions), then frozen |
 | **Window grid** | positions on a 5 % grid, 5 sizes (100, 85, 72, 61, 52 %) → **217 windows per image**. CNN outputs for every window are computed once on GPU (`roi_align`) and cached: an environment step becomes a table lookup |
-| **Environment** | Gymnasium env: one episode = one image, starting from the full image. Actions: up, down, left, right (10 % of the window), shrink (−15 %, min 50 %), select. Termination: select, or A (10 steps), B (3 steps without confidence gain), C (3 steps since best confidence, best window kept) |
-| **State** | CNN features (512) and probabilities (6) for the current window, probabilities on the full image (6), window position (4), elapsed steps (1). The label is **never** part of the state |
+| **Environment** | Gymnasium env: one episode = one image, starting from the full image. Actions: up, down, left, right (10 % of the window), shrink (−15 %, min 50 %), select. Termination: select, or A (10 steps), B (3 steps without improvement), C (3 steps since the best result, best window kept). For B and C, improvement is measured with the CNN's confidence in the **true class during training** and with its **maximum confidence (no label) at validation / test** (brief 5.6 B) |
+| **State** | As in brief 5.4: the current window, cropped and resized to a **224 × 224 × 3 uint8 image**, with no other information. The label is **never** part of the state. (A variant feeding the CNN's features and probabilities to an MLP is tested as an experiment.) |
 | **Reward ("gain")** | confidence gain on the true class − 0.01 per move, then **+1 if the agent fixes a CNN error, −1 if it breaks a correct prediction, 0 otherwise**. Selecting at once earns exactly 0: the reward measures the agent's contribution over the CNN alone |
-| **Agent** | REINFORCE (Williams, 1992): MLP 529 → 256 → 6, batches of 16 episodes, γ = 0.9, moving-average baseline, return normalisation, entropy bonus 0.02, Adam lr 3e-4, gradient clipping, 500 iterations, greedy validation every 25 iterations on 1,000 images, best model kept |
+| **Agent** | REINFORCE (Williams, 1992): small CNN policy on the 224 × 224 window (conv 16 → 32 → 32, pooling, dense 256, 6 outputs), batches of 16 episodes, γ = 0.9, moving-average baseline, return normalisation, entropy bonus 0.02, Adam lr 3e-4, gradient clipping, 500 iterations, greedy validation every 25 iterations on 1,000 images, best model kept |
 
 ```
 G_t  = r_{t+1} + γ · G_{t+1}
@@ -55,7 +55,7 @@ The implementation is checked on **CartPole-v1** first (`tools/cartpole_check.py
 
 Per-class F1 of the CNN: buildings 0.943 · forest 0.991 · glacier 0.897 · mountain 0.887 · sea 0.974 · street 0.955.
 
-During training the agent first explores (≈ 6 steps per episode, entropy 1.7), then converges in about 25 iterations (400 episodes) to *select immediately* (1 step, validation accuracy 0.953 = CNN alone).
+During training the agent first explores (≈ 6 steps per episode, entropy 1.79), then converges in about 40 iterations (≈ 600 episodes) to *select immediately* (1 step, validation accuracy 0.953 = CNN alone). Training takes 91 s on a T4 (9,765 environment interactions).
 
 ![Reference learning curves](docs/figures/05_courbes_reference.png)
 
@@ -74,21 +74,22 @@ All 26 experiments were trained on the same data, CNN and test set (`docs/result
 
 | Family | Experiments | Test accuracy | Mean steps |
 |---|---|---|---|
-| Learning rate | 1e-3 · **3e-4** · 1e-4 | 0.9397 | 1.0 |
+| Learning rate | 1e-3 · **3e-4** | 0.9397 | 1.0 |
+| Learning rate (slow) | 1e-4 | 0.9397 | 6.1 |
 | Discount γ | 0.5 · **0.9** · 0.99 | 0.9397 | 1.0 |
 | Exploration (entropy bonus) | 0 · **0.02** · 0.05 | 0.9397 | 1.0 |
 | Training length | 250 · **500** · 1000 iterations | 0.9397 | 1.0 |
 | Variance reduction | **baseline + normalisation** · no baseline · no normalisation | 0.9397 | 1.0 |
-| Policy architecture | **MLP on CNN outputs** · small CNN on the 224 × 224 window | 0.9397 | 1.0 |
-| State | **features + probabilities** · features only · features + window position | 0.9397 | 1.0 |
+| State and policy | **224 × 224 image + CNN policy** · image + window position · CNN features + probabilities (MLP) · CNN features only (MLP) | 0.9397 | 1.0 |
 | Reward | **gain** · Δconfidence − step cost (+1/−1) · final ±1 | 0.9397 | 1.0 |
 | Reward without move cost | Δconfidence only · gain without step cost | 0.9397 | 10.0 |
-| Termination | **A** · B · C | 0.9397 | 1.0 |
+| Termination | **A** · B | 0.9397 | 1.0 |
+| Termination C (best window kept) | C | 0.9393 | 3.0 |
 | Max steps | 5 · **10** · 20 | 0.9397 | 1.0 |
 | Window moves | step 5 % · **10 %** · 20 % · min size 70 % · zoom-only actions | 0.9397 | 1.0 |
 | Hard-image sampling | **50 %** · none | 0.9397 | 1.0 |
 
-(**bold** = reference value.) No configuration changes a single test prediction: 0 images fixed, 0 broken. When moving costs nothing, the agent uses its 10 steps but never changes the CNN's decision. Training cost: ≈ 17 s and ≈ 8,400 environment interactions per run thanks to the cache (cache lookups run ≈ 570× faster than calling the CNN at each step: 56,800 vs ≈ 99 steps/s).
+(**bold** = reference value.) Only one configuration changes test predictions: with **criterion C**, the agent explores ≈ 3 steps and keeps its best window, which breaks 1 correct prediction (0.9393). During training C looks attractive (positive reward) because the best window is chosen with the true label, but at test time the label is not available and the maximum confidence is a worse guide. With a slow learning rate or no move cost the agent moves more, but its final decision stays the CNN's. Training cost with the image state: ≈ 90 s and ≈ 9,700 environment interactions per run (16 s for the MLP variants that read cached CNN features); the cache of CNN outputs makes an environment step ≈ 570× faster than calling the CNN (56,800 vs ≈ 99 steps/s).
 
 ![Comparison of experiments](docs/figures/10_comparaison_experiences.png)
 
@@ -168,7 +169,7 @@ python run.py --config configs/m3_dummy_reinforce.yaml   # full pipeline on a du
 streamlit run app.py                                     # demo
 ```
 
-**Full experiment:** open `notebooks/pipeline_complet.ipynb` on Kaggle, add the dataset *puneet6060/intel-image-classification*, enable GPU and Internet, then *Save & Run All* (≈ 36 min on a T4). It writes every figure, the results and `deliverables.zip` (models, figures, examples for the app).
+**Full experiment:** open `notebooks/pipeline_complet.ipynb` on Kaggle, add the dataset *puneet6060/intel-image-classification*, enable GPU and Internet, then *Save & Run All* (≈ 80 min on a T4). It writes every figure, the results and `deliverables.zip` (models, figures, examples for the app).
 
 ## Tech stack
 
