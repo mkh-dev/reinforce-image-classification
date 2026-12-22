@@ -189,13 +189,13 @@ md(r"""
 | Élément | Choix | Sujet |
 |---|---|---|
 | Épisode | une image ; la fenêtre démarre sur l'image entière | 5 |
-| État | features (512) du CNN pour la fenêtre courante + probabilités du CNN sur la fenêtre (6) et sur l'image entière (6) + position de la fenêtre (4) + pas écoulés (1) ; ou l'image 224 × 224 | 5.4 |
+| État | l'image de la fenêtre courante, redimensionnée en 224 × 224 × 3 (uint8), sans autre information ; une variante teste aussi un vecteur (features du CNN + probabilités + position) | 5.4 |
 | Actions | haut, bas, gauche, droite (pas de 10 % de la fenêtre), rétrécir (−15 %, taille min. 50 %), valider | 5.5 |
 | Récompense (« gain ») | gain de confiance sur la vraie classe − 0,01 par déplacement, puis à la fin **+1 si l'agent corrige une erreur du CNN seul, −1 s'il casse une bonne prédiction, 0 sinon**. Valider tout de suite rapporte exactement 0 : la récompense mesure l'apport de l'agent par rapport au CNN seul | 2.1 |
 | Tirage des épisodes | à l'entraînement, la moitié des épisodes est tirée parmi les images où le CNN hésite (confiance < 0,9 sur l'image entière, sans utiliser le label) | 5.1 |
 | Fin d'épisode | « valider », ou A : 10 pas max, B : 3 pas sans gain de confiance, C : 3 pas depuis la meilleure confiance | 5.6 |
 
-L'étiquette sert **uniquement** à calculer la récompense. Elle n'est jamais dans l'observation de l'agent (sujet 5.6 B). Les critères B et C utilisent la confiance maximale du CNN, sans le label, pour rester utilisables au test.
+L'étiquette sert **uniquement** à calculer la récompense. Elle n'est jamais dans l'observation de l'agent (sujet 5.6 B). Pour les critères B et C, l'amélioration est mesurée à l'entraînement avec la confiance du CNN pour la vraie classe, et en validation / test avec la confiance maximale du CNN, sans le label (sujet 5.6 B).
 
 Ci-dessous : des épisodes joués par un agent **aléatoire** (fenêtres successives en jaune, fenêtre finale en rouge), puis la comparaison des modes de chargement des images.
 """)
@@ -360,7 +360,7 @@ GROUPS = {
     '12_gamma': ['m3_gamma_0.5', 'reference', 'm3_gamma_0.99'],
     '13_exploration_entropie': ['m3_entropy_0', 'reference', 'm3_entropy_0.05'],
     '14_reduction_variance': ['reference', 'm3_no_baseline', 'm3_no_normalize'],
-    '15_architecture_et_etat': ['reference', 'm3_arch_cnn', 'm2_obs_features', 'm2_obs_features_window'],
+    '15_architecture_et_etat': ['reference', 'm2_obs_image_window', 'm3_arch_mlp_features_probs', 'm2_obs_features'],
     '16_recompense': ['reference', 'm2_reward_delta_conf_penalty', 'm2_reward_delta_conf', 'm2_reward_final', 'm2_step_penalty_0'],
     '17_critere_arret': ['reference', 'm2_termination_B', 'm2_termination_C'],
     '18_pas_maximum': ['m2_max_steps_5', 'reference', 'm2_max_steps_20'],

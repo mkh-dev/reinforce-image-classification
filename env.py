@@ -191,8 +191,11 @@ class ImageWindowEnv(_Base):
         use_cache    : lire les sorties du CNN dans le cache précalculé (M1) au lieu de l'appeler
         loading      : "memory" | "disk" | "hybrid" (sujet 5.1, 5.2 ; utile quand use_cache=False)
 
-    Les critères B et C utilisent la confiance maximale du classifieur (sans le label), pour
-    rester utilisables au test.
+        improve_signal : ce qui mesure l'amélioration pour les critères B et C (sujet 5.6 B) :
+                       "label" = confiance du CNN pour la vraie classe (entraînement uniquement),
+                       "max"   = confiance maximale du CNN, sans le label (validation et test).
+                       make_env choisit "label" sur les splits d'entraînement et "max" ailleurs.
+    Dans tous les cas, le label n'est jamais donné à l'agent dans l'observation.
     """
 
     metadata = {"render_modes": []}
@@ -201,10 +204,13 @@ class ImageWindowEnv(_Base):
                  max_steps=10, termination="A", patience=3, reward="delta_conf_penalty",
                  step_penalty=0.01, step_frac=0.10, shrink=0.15, min_size=0.5, action_set="full",
                  obs_mode="features", include_window=False, use_cache=True, loading="memory",
-                 sequential=False, seed=42, hard_frac=0.0, hard_conf=0.9, n_actions=None, kind=None):
+                 sequential=False, seed=42, hard_frac=0.0, hard_conf=0.9, n_actions=None, kind=None,
+                 improve_signal="max"):
         self.images, self.labels, self.clf, self.paths, self.cache = images, labels, classifier, paths, cache
         self.max_steps, self.termination, self.patience = max_steps, termination, patience
         self.reward_kind, self.step_penalty = reward, step_penalty
+        assert improve_signal in ("label", "max"), improve_signal
+        self.improve_signal = improve_signal
         self.obs_mode, self.include_window = obs_mode, include_window
         self.use_cache = use_cache and cache is not None
         self.loading, self.sequential = loading, sequential
@@ -272,6 +278,10 @@ class ImageWindowEnv(_Base):
             return {"obs": core, "window": self.grid.coords[self.w]}
         return core
 
+    def _signal(self, probs) -> float:
+        """Score utilisé par les critères B et C (voir improve_signal)."""
+        return float(probs[self.label]) if self.improve_signal == "label" else float(probs.max())
+
     def _info(self, probs, w):
         return {"pred": int(probs.argmax()), "conf_true": float(probs[self.label]), "probs": probs,
                 "window": self.grid.coords[w], "label": self.label, "index": self.idx, "steps": self.t}
@@ -295,7 +305,7 @@ class ImageWindowEnv(_Base):
         probs, feats, img = self._window_outputs(self.w)
         self.probs, self.full_probs = probs, probs
         self.full_correct = int(probs.argmax()) == self.label
-        self.best_conf, self.best_w, self.since_best, self.no_improve = float(probs.max()), 0, 0, 0
+        self.best_conf, self.best_w, self.since_best, self.no_improve = self._signal(probs), 0, 0, 0
         self.history = [0]
         return self._observe(feats, img), self._info(probs, self.w)
 
@@ -304,7 +314,7 @@ class ImageWindowEnv(_Base):
         assert 0 <= action < self.n_actions, f"action invalide : {action}"
         self.t += 1
         prev_conf = float(self.probs[self.label])
-        prev_max = float(self.probs.max())
+        prev_sig = self._signal(self.probs)
         selected = action == self.select_action
         if not selected:
             self.w = int(self.grid.next[self.w, action])
@@ -313,10 +323,10 @@ class ImageWindowEnv(_Base):
         self.probs = probs
 
         # critères d'arrêt (sujet 5.6)
-        cur_max = float(probs.max())
-        self.no_improve = self.no_improve + 1 if cur_max <= prev_max + 1e-6 else 0
-        if cur_max > self.best_conf + 1e-6:
-            self.best_conf, self.best_w, self.since_best = cur_max, self.w, 0
+        cur_sig = self._signal(probs)
+        self.no_improve = self.no_improve + 1 if cur_sig <= prev_sig + 1e-6 else 0
+        if cur_sig > self.best_conf + 1e-6:
+            self.best_conf, self.best_w, self.since_best = cur_sig, self.w, 0
         else:
             self.since_best += 1
         stop_b = self.termination == "B" and self.no_improve >= self.patience
@@ -386,5 +396,7 @@ def make_env(config: dict, split: str = "train", cache=None, images=None, labels
     if classifier is None and not (c.get("use_cache", True) and cache is not None):
         from classifier import make_classifier
         classifier = make_classifier(config.get("classifier", {}).get("kind", "cnn"))
+    training = split in ("train", "rl")
+    c.setdefault("improve_signal", "label" if training else "max")   # sujet 5.6 B
     return ImageWindowEnv(images=images, labels=labels, classifier=classifier, paths=paths, cache=cache,
-                          sequential=split != "train" and split != "rl", seed=config.get("seed", 42), **c)
+                          sequential=not training, seed=config.get("seed", 42), **c)

@@ -292,6 +292,9 @@ class ReinforceAgent:
 
     def load(self, path: str):
         ckpt = self.torch.load(path, map_location=self.device, weights_only=False)
+        hp = ckpt.get("hparams", {})
+        self.n_actions = hp.get("n_actions", self.n_actions)
+        self.arch, self.hidden = hp.get("arch", self.arch), hp.get("hidden", self.hidden)
         self.net = None
         self._ensure_net(ckpt["obs_example"])
         self.net.load_state_dict(ckpt["state_dict"])

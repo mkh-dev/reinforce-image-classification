@@ -136,3 +136,23 @@ def test_hard_sampling_uses_only_uncertain_images(data):
     env = ImageWindowEnv(images, labels, cache=cache, hard_frac=1.0, hard_conf=thr, seed=0)
     seen = {env.reset()[1]["index"] for _ in range(30)}
     assert seen <= set(np.flatnonzero(conf < thr).tolist())
+
+
+def test_improvement_signal_label_in_training_max_otherwise(data):
+    """Sujet 5.6 B : à l'entraînement, B/C mesurent la confiance de la vraie classe ; au test, la
+    confiance maximale (le label ne guide pas l'agent). L'observation ne contient jamais le label."""
+    from env import make_env
+    images, labels, cache = data
+    cfg = {"env": {"kind": "real", "termination": "B", "patience": 2, "obs_mode": "features"}}
+    train_env = make_env(cfg, "rl", cache=cache, images=images, labels=labels)
+    test_env = make_env(cfg, "test", cache=cache, images=images, labels=labels)
+    assert train_env.improve_signal == "label" and test_env.improve_signal == "max"
+    for env in (train_env, test_env):
+        obs, info = env.reset(options={"index": 0})
+        probs = info["probs"]
+        expected = probs[info["label"]] if env.improve_signal == "label" else probs.max()
+        assert env.best_conf == pytest.approx(float(expected))
+        o1, *_ = env.step(SHRINK)
+        assert np.asarray(o1).shape == np.asarray(obs).shape
+    with pytest.raises(AssertionError):
+        ImageWindowEnv(images, labels, cache=cache, improve_signal="truth")

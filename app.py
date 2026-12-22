@@ -310,6 +310,7 @@ def run_agent_on_image(image: np.ndarray, clf, agent, max_steps: int = 10, grid:
     rng = np.random.default_rng(random_seed) if random_seed is not None else None
     # même observation qu'à l'entraînement : déduite de la taille d'entrée de la politique
     example = getattr(agent, "_obs_example", None)
+    image_state = example is not None and not isinstance(example, dict) and np.asarray(example).ndim == 3
     obs_dim = int(np.asarray(example).size) if example is not None and not isinstance(example, dict) else 512
     w, traj, full = 0, [], None
     for t in range(max_steps + 1):
@@ -326,7 +327,9 @@ def run_agent_on_image(image: np.ndarray, clf, agent, max_steps: int = 10, grid:
             action = int(rng.integers(len(grid.actions) - (1 if t < 3 else 0)))
         else:
             obs = feats[0]
-            if obs_dim == OBS_FP_DIM:                   # obs_mode="features_probs" (référence)
+            if image_state:                             # obs_mode="image" (référence, sujet 5.4)
+                obs = crop
+            elif obs_dim == OBS_FP_DIM:                 # obs_mode="features_probs"
                 obs = np.concatenate([feats[0], probs[0], full, grid.coords[w], [t / 10]]).astype(np.float32)
             action = int(agent.act(obs, greedy=True))
         step["action"] = action

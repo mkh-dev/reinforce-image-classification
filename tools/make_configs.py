@@ -1,7 +1,8 @@
 """Génère configs/reference.yaml et les expériences de la section 7 du sujet.
 
 Chaque expérience = la configuration de référence où l'on change UN seul paramètre
-(sauf m3_arch_cnn : un CNN sur l'image a besoin de l'observation image).
+(sauf les variantes d'état : un MLP a besoin d'un vecteur, donc l'architecture change avec l'état).
+La référence suit le sujet 5.4 : l'état est l'image 224 x 224 x 3 (uint8) de la fenêtre, sans autre information.
 
 Lancer depuis la racine du dépôt :  python tools/make_configs.py
 """
@@ -28,7 +29,7 @@ env:                       # M2
   step_frac: 0.10          # pas de déplacement (sujet 7)
   shrink: 0.15
   min_size: 0.5            # taille minimale de la fenêtre (sujet 7)
-  obs_mode: features_probs # image | features | features_probs
+  obs_mode: image          # image (sujet 5.4) | features | features_probs
   include_window: false
   use_cache: true
   loading: memory          # memory | disk | hybrid (sujet 5.1, 5.2)
@@ -36,7 +37,7 @@ env:                       # M2
   hard_conf: 0.9           # "hésite" = confiance max du CNN < 0.9 sur l'image entière (sans le label)
 agent:                     # M3
   kind: reinforce          # random | reinforce
-  arch: mlp                # mlp | cnn (sujet 2.3 et 7)
+  arch: cnn                # cnn sur l'image | mlp sur un vecteur (sujet 2.3 et 7)
   hidden: 256
   lr: 0.0003
   gamma: 0.9
@@ -64,14 +65,14 @@ EXPERIMENTS = {
     "m3_iter_1000": {"iterations": "1000"},
     "m3_no_baseline": {"baseline": "none"},
     "m3_no_normalize": {"normalize_returns": "false"},
-    "m3_arch_cnn": {"arch": "cnn", "obs_mode": "image", "iterations": "200"},
+    "m3_arch_mlp_features_probs": {"arch": "mlp", "obs_mode": "features_probs"},
     # environnement (M2)
     "m2_reward_delta_conf_penalty": {"reward": "delta_conf_penalty"},
     "m2_reward_delta_conf": {"reward": "delta_conf"},
     "m2_reward_final": {"reward": "final"},
     "m2_step_penalty_0": {"step_penalty": "0.0"},
-    "m2_obs_features": {"obs_mode": "features"},
-    "m2_obs_features_window": {"obs_mode": "features", "include_window": "true"},
+    "m2_obs_features": {"obs_mode": "features", "arch": "mlp"},
+    "m2_obs_image_window": {"include_window": "true"},
     "m2_no_hard_sampling": {"hard_frac": "0.0"},
     "m2_termination_B": {"termination": "B"},
     "m2_termination_C": {"termination": "C"},
