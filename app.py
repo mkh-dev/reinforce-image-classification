@@ -987,6 +987,8 @@ code {{ color: var(--ink); background: color-mix(in srgb, var(--line) 50%, trans
 .good {{ color: {c['good']} !important; }} .bad {{ color: {c['bad']} !important; }}
 
 /* Contrôles Streamlit */
+[data-testid="stRadio"] label:not([data-selected]) > div > div:first-child {{ background: var(--surface) !important;
+  border: 1.5px solid var(--muted) !important; }}
 [data-baseweb="select"] > div, [data-testid="stFileUploaderDropzone"] {{ background: var(--surface) !important;
         border-color: var(--line) !important; border-radius: 4px !important; }}
 [data-testid="stFileUploaderDropzone"] button {{ background: var(--focus) !important; color: var(--focus-ink) !important;
