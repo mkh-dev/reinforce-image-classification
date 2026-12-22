@@ -13,3 +13,6 @@ __pycache__/
 .ipynb_checkpoints/
 .DS_Store
 .venv/
+outputs/
+outputs.zip
+classifier.pt

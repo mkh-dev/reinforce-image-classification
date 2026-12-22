@@ -1,13 +1,14 @@
-# Expérience M3 (sujet section 7) : copie de configs/reference.yaml avec arch = cnn, obs_mode = image
+# Expérience M3 (sujet section 7) : copie de configs/reference.yaml avec arch = cnn, obs_mode = image, iterations = 200
 name: m3_arch_cnn
 seed: 42
 data:
-  limit: null              # ex. 3000 pour les essais rapides
+  cache_dir: cache         # sorties du CNN précalculées (classifier.build_window_cache)
+  limit_val: 1000          # images de validation utilisées pendant l'entraînement de l'agent
 classifier:
   kind: cnn                # dummy | cnn
 env:                       # M2
   kind: real               # dummy | real
-  n_actions: 6             # 6 ou version réduite (sujet 5.5)
+  action_set: full         # full (6 actions) | zoom_only (2 actions) (sujet 5.5)
   max_steps: 10            # sujet 5.6 A et 7
   termination: A           # A | B | C (sujet 5.6)
   patience: 3              # pour B et C
@@ -29,8 +30,9 @@ agent:                     # M3
   entropy_coef: 0.01       # stratégie d'exploration (sujet 7)
   baseline: moving_average
   normalize_returns: true
-  iterations: 500
+  iterations: 200
   batch_episodes: 16
-  val_every: 50
+  val_every: 25
+  val_episodes: 1000
 eval:
-  episodes: 3000
+  episodes: null           # null = tout le jeu de test

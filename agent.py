@@ -138,7 +138,8 @@ class ReinforceAgent:
         self.gamma, self.entropy_coef = gamma, entropy_coef
         self.baseline, self.baseline_momentum = baseline, baseline_momentum
         self.normalize_returns, self.grad_clip = normalize_returns, grad_clip
-        self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
+        # petit MLP : le CPU est plus rapide que le GPU pour un pas à la fois ; le CNN va sur GPU
+        self.device = device or ("cuda" if arch == "cnn" and torch.cuda.is_available() else "cpu")
         self.seed = seed
         torch.manual_seed(seed)
         self.rng = np.random.default_rng(seed)
