@@ -289,7 +289,7 @@ def render_viewfinder(image: np.ndarray, traj, upto: int, grid: WindowGrid, c: d
         d.line([(p, 0), (p, size)], fill=(255, 255, 255, 38), width=1)
         d.line([(0, p), (size, p)], fill=(255, 255, 255, 38), width=1)
 
-    for st in traj[:upto]:                                 # cadres déjà visités, en pointillé
+    for st in traj[max(0, upto - 3):upto]:                 # les 3 derniers cadres visités, en pointillé
         a, b, w, h = [v * s for v in grid.pixel_box(st["window"], image.shape[1], image.shape[0])]
         for edge in ([(a, b), (a + w, b)], [(a + w, b), (a + w, b + h)], [(a + w, b + h), (a, b + h)], [(a, b + h), (a, b)]):
             (ax, ay), (bx, by) = edge
@@ -574,9 +574,8 @@ def main():
                         st.markdown(img_tag(Image.open(path).resize((120, 120)), f"thumb {on}", "JPEG"),
                                     unsafe_allow_html=True)
                         label = os.path.basename(path)[:-4].replace("_", " ")
-                        if st.button(label, key=f"ex{i}", width="stretch"):
-                            ss.example = i
-                            ss.uploaded = False
+                        st.button(label, key=f"ex{i}", width="stretch",
+                                  on_click=lambda i=i: ss.update(example=i, uploaded=False))
             up_col, kind_col = st.columns([1.4, 1])
             with up_col:
                 up = st.file_uploader(t["upload"], type=["jpg", "jpeg", "png"])
