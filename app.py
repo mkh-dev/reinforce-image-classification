@@ -75,6 +75,10 @@ T = {
         "changed": "L'agent a changé la réponse du CNN.",
         "same": "Le cadre a bougé, la réponse reste la même.",
         "kept": "L'agent valide l'image entière : même réponse que le CNN seul.",
+        "replay_decision": "Rejouer la décision", "reading_img": "l'agent lit l'image…",
+        "single_hint": "L'agent entraîné valide dès le premier pas : son épisode ne dure qu'un pas. Pour voir la "
+                       "fenêtre se déplacer, choisissez « agent aléatoire » au-dessus, ou ouvrez la carte des régions.",
+        "to_map": "Voir la carte des régions",
         "probs": "Probabilités par classe", "probs_note": "barre pleine : cadre courant · trait : image entière",
         "actions": ["haut", "bas", "gauche", "droite", "resserrer", "valider"],
         "graph": ["Photo Intel\\n150 × 150", "Cadre\\nrecadré, 224 × 224", "CNN gelé\\nResNet18",
@@ -182,6 +186,10 @@ T = {
         "changed": "The agent changed the CNN's answer.",
         "same": "The frame moved; the answer stays the same.",
         "kept": "The agent keeps the full image: same answer as the CNN alone.",
+        "replay_decision": "Replay the decision", "reading_img": "the agent reads the image…",
+        "single_hint": "The trained agent selects on its very first step, so its episode is one step long. To watch "
+                       "the frame move, pick “random agent” above, or open the region map.",
+        "to_map": "Open the region map",
         "probs": "Probability per class", "probs_note": "solid bar: current frame · tick: full image",
         "actions": ["up", "down", "left", "right", "tighten", "select"],
         "graph": ["Intel photo\\n150 × 150", "Frame\\ncropped, 224 × 224", "Frozen CNN\\nResNet18",
@@ -491,6 +499,11 @@ input[type=range]{flex:1;accent-color:var(--focus);cursor:pointer}
 .mixlegend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:0}
 .hint{font-size:12.5px;color:var(--muted);margin-top:10px;line-height:1.5}
 .hidden{display:none!important}
+.single{margin-top:12px;padding:10px 12px;border-left:3px solid var(--focus);background:var(--surface);border-radius:0 4px 4px 0;font-size:13.5px;line-height:1.45}
+.single p{margin:0 0 8px}
+.bar .fill{transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.chips span.pulse{animation:pulse 1.1s ease-in-out 2}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 0 4px var(--focus)}}
 /* lecture */
 .reading{border-left:2px solid var(--line);padding-left:24px}
 .duel{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
@@ -526,6 +539,7 @@ input[type=range]{flex:1;accent-color:var(--focus);cursor:pointer}
   <div id="pTraj">
    <div class="controls"><button class="ctl primary" id="play"></button><button class="ctl" id="restart" title="__T_RESTART__" aria-label="__T_RESTART__">↺</button>
     <input type="range" id="scrub" min="0" value="0" aria-label="__T_REPLAY__"><button class="ctl speed" id="speed">1×</button></div>
+   <div class="single hidden" id="single"><p id="singleTxt"></p><button class="ctl" id="toMap"></button></div>
    <div class="label">__T_FILM__</div><div class="film" id="film"></div>
   </div>
   <div id="pMap" class="hidden"><div class="mapgrid">
@@ -572,10 +586,17 @@ function show(i){k=i;const s=S[i];setFrame(s.box,`${D.t.step} ${i} · ${D.classe
  [...$('chips').children].forEach((c,j)=>{c.classList.toggle('done',j<i);c.classList.toggle('now',j===i)});
  $('scrub').value=i;const changed=argmax(S[N-1].probs)!==f0,v=$('verdict');
  v.textContent=timer&&i<N-1?D.t.searching:(changed?D.t.changed:(N>1?D.t.same:D.t.kept));v.classList.toggle('changed',i===N-1&&changed)}
-function stop(){clearInterval(timer);timer=null;$('root').classList.remove('busy');$('play').textContent='▶ '+D.t.play;if(mode==='traj')show(k)}
-function play(){if(N<2){relock();show(0);return}if(k>=N-1)show(0);$('root').classList.add('busy');$('play').textContent='❚❚ '+D.t.pause;show(k);
+function playLabel(){return '▶ '+(N<2?D.t.replay_decision:D.t.play)}
+function stop(){clearInterval(timer);timer=null;$('root').classList.remove('busy');$('play').textContent=playLabel();if(mode==='traj'&&N>1)show(k)}
+function playSingle(){clearTimeout(window.__sg);const fr=$('frame');$('root').classList.add('busy');
+ setFrame([0.12,0.12,0.76,0.76],'');$('hact').textContent=D.t.reading_img;$('verdict').textContent=D.t.searching;
+ reading(S[0].probs.map(()=>0),D.t.agent);
+ window.__sg=setTimeout(()=>{setFrame(S[0].box,`${D.t.step} 0 · ${D.classes[f0]}`);relock();reading(S[0].probs,D.t.agent);
+  window.__sg=setTimeout(()=>{show(0);const ch=$('chips').children[0];if(ch){ch.classList.remove('pulse');void ch.offsetWidth;ch.classList.add('pulse')}
+   $('root').classList.remove('busy')},reduce?0:1000)},reduce?0:700)}
+function play(){if(N<2){playSingle();return}if(k>=N-1)show(0);$('root').classList.add('busy');$('play').textContent='❚❚ '+D.t.pause;show(k);
  timer=setInterval(()=>{if(k>=N-1){stop();return}show(k+1)},(reduce?300:950)/speed)}
-$('play').onclick=()=>timer?stop():play();$('restart').onclick=()=>{stop();show(0);relock();setTimeout(play,500)};
+$('play').onclick=()=>timer?stop():play();$('restart').onclick=()=>{stop();if(N<2){playSingle();return}show(0);relock();setTimeout(play,500)};
 $('speed').onclick=()=>{speed=speed===1?2:speed===2?0.5:1;$('speed').textContent=speed+'×';if(timer){stop();play()}};
 $('scrub').oninput=e=>{stop();show(+e.target.value)};
 /* carte des régions */
@@ -603,15 +624,17 @@ $('rescan').onclick=()=>{sel=-1;scan()};
 function setMode(m){mode=m;$('mTraj').setAttribute('aria-pressed',m==='traj');$('mMap').setAttribute('aria-pressed',m==='map');
  $('pTraj').classList.toggle('hidden',m!=='traj');$('pMap').classList.toggle('hidden',m!=='map');$('chips').classList.toggle('hidden',m!=='traj');
  $('heat').classList.toggle('hidden',m!=='map');$('ghosts').classList.toggle('hidden',m!=='traj');
- if(m==='map'){clearInterval(timer);timer=null;$('play').textContent='▶ '+D.t.play;scan()}else{clearInterval(mapTimer);finishMap();$('root').classList.remove('busy');$('stage').classList.remove('scanning');relock();show(N-1)}}
+ if(m==='map'){clearInterval(timer);timer=null;$('play').textContent=playLabel();scan()}else{clearInterval(mapTimer);finishMap();$('root').classList.remove('busy');$('stage').classList.remove('scanning');relock();show(N-1)}}
 $('mTraj').onclick=()=>setMode('traj');$('mMap').onclick=()=>setMode('map');
 document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;
  if(mode==='traj'){if(e.key===' '){e.preventDefault();timer?stop():play()}if(e.key==='ArrowRight'){stop();show(Math.min(N-1,k+1))}if(e.key==='ArrowLeft'){stop();show(Math.max(0,k-1))}}
  else{const i=sel<0?0:sel;if(e.key==='ArrowRight')pick(Math.min(M.length-1,i+1));if(e.key==='ArrowLeft')pick(Math.max(0,i-1));if(e.key==='ArrowDown')pick(Math.min(M.length-1,i+G));if(e.key==='ArrowUp')pick(Math.max(0,i-G))}});
 /* ouverture : mise au point, puis lecture ; si l'agent valide tout de suite, on enchaîne sur le scan des régions */
-$('heat').classList.add('hidden');$('play').textContent='▶ '+D.t.play;$('stage').classList.add('zoom');
+$('heat').classList.add('hidden');$('play').textContent=playLabel();$('stage').classList.add('zoom');
+if(N<2){$('single').classList.remove('hidden');$('singleTxt').textContent=D.t.single_hint;$('toMap').textContent=D.t.to_map+' →';
+ $('toMap').onclick=()=>setMode('map');if(!M.length)$('toMap').classList.add('hidden');$('scrub').disabled=true;$('speed').classList.add('hidden')}
 setFrame([0.08,0.08,0.84,0.84],'');show(0);relock();
-setTimeout(()=>{$('stage').classList.remove('zoom');if(N>1)play();else if(M.length&&D.autoscan)setTimeout(()=>setMode('map'),1400)},reduce?0:700);
+setTimeout(()=>{$('stage').classList.remove('zoom');if(N>1)play();else{playSingle();if(M.length&&D.autoscan)setTimeout(()=>{if(mode==='traj')setMode('map')},2600)}},reduce?0:700);
 </script></body></html>"""
 
 
@@ -634,7 +657,8 @@ def viewfinder_player(image: np.ndarray, traj, grid: WindowGrid, t: dict, c: dic
     data = {"steps": steps, "map": regions, "autoscan": autoscan, "classes": list(CLASSES), "colors": CLASS_COLORS,
             "glyphs": ACTION_GLYPHS, "actions": t["actions"],
             "t": {k: t[k] for k in ("step", "frame", "of_image", "changed", "same", "kept", "play", "pause", "searching",
-                                    "agent", "region", "region_n", "regions", "region_same", "region_diff")}}
+                                    "agent", "region", "region_n", "regions", "region_same", "region_diff",
+                                    "replay_decision", "reading_img", "single_hint", "to_map")}}
     html = PLAYER_HTML
     for key, val in {"__BG__": c["bg"], "__SURFACE__": c["surface"], "__LINE__": c["line"], "__INK__": c["ink"],
                      "__MUTED__": c["muted"], "__FOCUS__": c["focus"], "__FOCUSINK__": c["focus_ink"],
