@@ -9,3 +9,5 @@ pyyaml
 pillow
 tqdm
 pytest
+streamlit
+altair

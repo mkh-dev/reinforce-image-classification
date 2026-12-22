@@ -1,0 +1,7 @@
+[theme]
+base = "dark"
+primaryColor = "#7C5CFF"
+font = "sans serif"
+
+[server]
+maxUploadSize = 10
