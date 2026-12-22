@@ -288,6 +288,11 @@ code, .mono {{ font-family: 'JetBrains Mono', monospace; }}
            border-color: {c['border']} !important; }}
 .stButton > button {{ border-radius: 12px; border: 1px solid {c['border']}; background: {c['card']}; color: {c['text']}; }}
 .stButton > button:hover {{ border-color: {c['accent']}; color: {c['accent']}; }}
+[data-testid="stFileUploaderDropzone"] button {{ background: {c['accent']} !important; color: white !important;
+        border: none !important; border-radius: 10px; }}
+[data-testid="stFileUploaderDropzone"] button * {{ color: white !important; }}
+[data-testid="stCheckbox"] label div[role="checkbox"], label[data-baseweb="checkbox"] > div:first-child {{
+        background-color: {c['border']}; }}
 img.thumb {{ border-radius: 12px; width: 100%; }}
 footer {{ visibility: hidden; }}
 </style>"""
